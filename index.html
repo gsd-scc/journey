@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#c8371e">
+<meta name="robots" content="noindex">
+<title>Journey Check-in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#111,#f1eee9);--mute:light-dark(#5d5853,#a8a29b);--line:light-dark(#d4cfc8,#3a3531);--acc:#c8371e;--ok:light-dark(#1d6b3a,#6fcf8f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif}
+header{background:var(--acc);color:#fff;padding:18px 16px}
+header h1{margin:0;font-size:clamp(26px,7vw,36px);line-height:1.05;max-width:560px;margin-inline:auto}
+header p{margin:4px auto 0;max-width:560px;opacity:.9;font-size:15px}
+main{max-width:560px;margin:0 auto;padding:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+form{display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+textarea{min-height:76px;resize:vertical}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+button{font:inherit;font-weight:700;min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 16px;cursor:pointer;font-size:18px;width:100%}
+button:disabled{opacity:.55}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.go{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.err{color:var(--acc);font-weight:600;margin:0;min-height:1.2em;font-size:15px}
+.req{color:var(--acc)}
+.status{display:inline-block;background:var(--acc);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}
+.status.done{background:var(--ok);color:var(--bg)}
+.big{font-size:40px;font-weight:700;line-height:1;margin:10px 0 4px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:14px 0}
+dt{color:var(--mute)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.stack{display:grid;gap:10px}
+.small{font-size:14px;color:var(--mute)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(420px,calc(100vw - 24px));padding:20px}
+dialog::backdrop{background:#0009}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1 id="appTitle">Journey Management</h1><p>Check in when you leave camp. Check out when you are back.</p></header>
+<main>
+
+<section class="card" id="inView" hidden>
+ <form id="inForm" novalidate>
+  <div class="two">
+   <label>Crew No. <span class="req">*</span><input id="crew" autocomplete="off" autocapitalize="characters" maxlength="40"></label>
+   <label>Vehicle plate <span class="req">*</span><input id="plate" autocomplete="off" autocapitalize="characters" maxlength="20"></label>
+  </div>
+  <label>Vehicle door No.<input id="door_no" autocomplete="off" autocapitalize="characters" maxlength="20"></label>
+  <label>Assigned person <span class="req">*</span><input id="driver" autocomplete="name" maxlength="80"></label>
+  <div class="two">
+   <label>Phone No. <span class="req">*</span><input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="25"></label>
+   <label>Thuraya No.<input id="thuraya" type="tel" inputmode="tel" autocomplete="off" maxlength="25"></label>
+  </div>
+  <label>Location / site <span class="req">*</span><input id="location" autocomplete="off" maxlength="120"></label>
+  <div class="two">
+   <label>SWO No.<input id="swo" autocomplete="off" autocapitalize="characters" maxlength="40"></label>
+   <label>Supervisor <span class="req">*</span><input id="supervisor" autocomplete="off" maxlength="80"></label>
+  </div>
+  <label>Passengers<textarea id="passengers" maxlength="300" placeholder="One name per line"></textarea></label>
+  <p class="err" id="inErr" role="alert"></p>
+  <button class="pri" type="submit" id="inBtn">Check In</button>
+  <p class="small">Your details are saved on this phone, so next time you only press Check In.</p>
+ </form>
+</section>
+
+<section class="card stack" id="tripView" hidden>
+ <div><span class="status" id="tStatus">In field</span></div>
+ <div><div class="small" id="tSinceLbl">Checked in</div><div class="big" id="tSince"></div><div class="small" id="tAt"></div></div>
+ <dl id="tInfo"></dl>
+ <p class="err" id="outErr" role="alert"></p>
+ <button class="go" id="outBtn">Check Out</button>
+ <button id="newBtn" hidden>Start a new trip</button>
+</section>
+
+<section class="card" id="loadView"><p>Loading…</p></section>
+</main>
+
+<dialog id="confirm">
+ <p style="font-size:18px;font-weight:700;margin-top:0">Check out now?</p>
+ <p class="small" id="confirmTxt"></p>
+ <div class="stack"><button class="go" id="yes">Yes, check out</button><button id="no">Cancel</button></div>
+</dialog>
+
+<script src="config.js"></script>
+<script>
+{
+const C=window.JM_CONFIG||{};
+const $=id=>document.getElementById(id);
+const F=['crew','plate','door_no','driver','phone','thuraya','location','swo','supervisor','passengers'];
+const LABELS={crew:'Crew',driver:'Assigned',phone:'Phone',thuraya:'Thuraya',plate:'Plate',door_no:'Door No.',location:'Location',swo:'SWO',supervisor:'Supervisor',passengers:'Passengers'};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+// Bring over saved details and open trip from the old address
+try{if(location.hash.startsWith('#m=')){const d=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(3))))));
+ if(d.p&&!localStorage.getItem('jm_profile'))localStorage.setItem('jm_profile',JSON.stringify(d.p));
+ if(d.t&&!localStorage.getItem('jm_token'))localStorage.setItem('jm_token',JSON.stringify(d.t));
+ history.replaceState(null,'',location.pathname)}}catch(e){}
+if(C.title){$('appTitle').textContent=C.title;document.title=C.title}
+
+async function rpc(fn,args){
+ const r=await fetch(C.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':C.key,'Content-Type':'application/json'},body:JSON.stringify(args)});
+ const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+ if(!r.ok){const m=(j&&(j.message||j.hint))||('Error '+r.status);throw new Error(m)}
+ return j;
+}
+const fmtTime=t=>new Date(t).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const dur=ms=>{const m=Math.max(0,Math.floor(ms/60000));return m>=60?Math.floor(m/60)+'h '+(m%60)+'m':m+'m'};
+const show=v=>['inView','tripView','loadView'].forEach(x=>$(x).hidden=x!==v);
+
+let trip=null,timer=null;
+
+function showForm(){
+ const p=store.get('jm_profile')||{};
+ F.forEach(k=>$(k).value=p[k]||'');
+ $('inErr').textContent='';
+ show('inView');
+}
+
+function showTrip(){
+ const open=!trip.check_out;
+ $('tStatus').textContent=open?'In field':'Checked out';
+ $('tStatus').className='status'+(open?'':' done');
+ $('tSinceLbl').textContent=open?'Time in field':'Trip duration';
+ $('tAt').textContent='In: '+fmtTime(trip.check_in)+(trip.check_out?'  ·  Out: '+fmtTime(trip.check_out):'');
+ $('tInfo').replaceChildren(...F.filter(k=>trip[k]).flatMap(k=>{const dt=document.createElement('dt');dt.textContent=LABELS[k];const dd=document.createElement('dd');dd.textContent=trip[k];return[dt,dd]}));
+ $('outBtn').hidden=!open;$('newBtn').hidden=open;$('outErr').textContent='';
+ const tick=()=>$('tSince').textContent=dur((trip.check_out?new Date(trip.check_out):Date.now())-new Date(trip.check_in));
+ tick();clearInterval(timer);if(open)timer=setInterval(tick,30000);
+ show('tripView');
+}
+
+$('inForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const v={};F.forEach(k=>v[k]=$(k).value.trim());
+ const miss=['crew','plate','driver','phone','location','supervisor'].filter(k=>!v[k]);
+ if(miss.length){$('inErr').textContent='Please fill: '+miss.map(k=>LABELS[k]).join(', ');$(miss[0]).focus();return}
+ if(v.phone.replace(/\D/g,'').length<5){$('inErr').textContent='Phone number looks too short.';$('phone').focus();return}
+ store.set('jm_profile',v);
+ $('inBtn').disabled=true;$('inErr').textContent='';
+ try{
+  const r=await rpc('check_in',{p_crew:v.crew,p_driver:v.driver,p_phone:v.phone,p_thuraya:v.thuraya,p_plate:v.plate,p_passengers:v.passengers,p_location:v.location,p_swo:v.swo,p_supervisor:v.supervisor,p_door:v.door_no});
+  store.set('jm_token',r.token);
+  trip={...v,crew:v.crew.toUpperCase(),plate:v.plate.toUpperCase(),swo:v.swo.toUpperCase(),door_no:v.door_no.toUpperCase(),check_in:r.check_in,check_out:null};
+  showTrip();
+ }catch(x){
+  $('inErr').textContent=/OPEN_TRIP_EXISTS/.test(x.message)?'This vehicle is already checked in. Check out first, or call the admin if that trip was opened on another phone.':'Could not check in. Check your signal and try again. ('+x.message+')';
+ }
+ $('inBtn').disabled=false;
+});
+
+$('outBtn').onclick=()=>{$('confirmTxt').textContent=(trip.plate||'')+' · '+(trip.driver||'');$('confirm').showModal()};
+$('no').onclick=()=>$('confirm').close();
+$('yes').onclick=async()=>{
+ $('confirm').close();$('outBtn').disabled=true;
+ try{const r=await rpc('check_out',{p_token:store.get('jm_token')});trip.check_out=r.check_out||new Date().toISOString();store.del('jm_token');showTrip()}
+ catch(x){$('outErr').textContent='Could not check out. Check your signal and try again. ('+x.message+')'}
+ $('outBtn').disabled=false;
+};
+$('newBtn').onclick=()=>{trip=null;clearInterval(timer);showForm()};
+
+(async()=>{
+ if(!C.url||/YOUR-PROJECT/.test(C.url)){$('loadView').innerHTML='<p class="err">Setup not finished: add the Supabase URL and key in config.js.</p>';return}
+ const tok=store.get('jm_token');
+ if(!tok){showForm();return}
+ try{
+  const t=await rpc('get_my_trip',{p_token:tok});
+  if(t&&!t.check_out){trip=t;showTrip()}
+  else{store.del('jm_token');if(t){trip=t;showTrip()}else showForm()}
+ }catch(x){
+  $('loadView').innerHTML='';const p=document.createElement('p');p.className='err';p.textContent='No connection. Pull down to refresh. ('+x.message+')';$('loadView').append(p);
+ }
+})();
+}
+</script>
+</body>
+</html>
