@@ -52,7 +52,7 @@ td button{min-height:34px;font-size:13px;padding:0 10px}
  <h1 id="appTitle">Journey Admin</h1>
  <div class="stats" id="stats" hidden>
   <div><b id="sIn">–</b><span>In field now</span></div>
-  <div><b id="sLate">–</b><span>Over alert time</span></div>
+  <div><b id="sLate">–</b><span>Overdue</span></div>
   <div><b id="sToday">–</b><span>Trips today</span></div>
  </div>
 </div></header>
@@ -94,7 +94,7 @@ td button{min-height:34px;font-size:13px;padding:0 10px}
   <label>From<input type="date" id="from"></label>
   <label>To<input type="date" id="to"></label>
   <label class="grow">Search<input id="q" type="search" placeholder="Crew, plate, door, name, SWO, site, supervisor…"></label>
-  <label>Alert after (h)<input id="alertH" type="number" min="1" max="72" style="width:90px"></label>
+  <label title="Used only for trips without an Expected Check-out">Alert after (h)<input id="alertH" type="number" min="1" max="72" style="width:90px"></label>
   <button type="button" id="csv">Export CSV</button>
   <button type="button" id="logout">Sign out</button>
  </section>
@@ -192,7 +192,7 @@ $('login').addEventListener('submit',async e=>{
 
 async function load(){
  const f=new Date($('from').value+'T00:00:00'),t=new Date($('to').value+'T00:00:00');t.setDate(t.getDate()+1);
- const q='/rest/v1/trips?select=id,crew,driver,phone,thuraya,plate,door_no,passengers,location,swo,supervisor,check_in,check_out,closed_by'
+ const q='/rest/v1/trips?select=id,crew,driver,phone,thuraya,plate,door_no,passengers,location,swo,supervisor,expected_out,check_in,check_out,closed_by'
   +'&or=(check_out.is.null,and(check_in.gte.'+encodeURIComponent(f.toISOString())+',check_in.lt.'+encodeURIComponent(t.toISOString())+'))'
   +'&order=check_in.desc&limit=3000';
  try{rows=await api(q)||[];$('upd').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' · refreshes every 30 s';render()}
@@ -201,7 +201,7 @@ async function load(){
 
 function render(){
  const now=Date.now(),lim=(Number($('alertH').value)||12)*3600000,today=ymd(new Date());
- const isLate=r=>!r.check_out&&now-new Date(r.check_in)>lim;
+ const isLate=r=>!r.check_out&&(r.expected_out?now>new Date(r.expected_out):now-new Date(r.check_in)>lim);
  const open=rows.filter(r=>!r.check_out);
  $('sIn').textContent=open.length;$('sLate').textContent=open.filter(isLate).length;
  $('sToday').textContent=rows.filter(r=>ymd(new Date(r.check_in))===today).length;
@@ -209,11 +209,11 @@ function render(){
  const list=rows.filter(r=>(view==='all'||!r.check_out)&&(!q||['crew','driver','phone','thuraya','plate','door_no','passengers','location','swo','supervisor'].some(k=>String(r[k]??'').toLowerCase().includes(q))))
   .sort((a,b)=>(isLate(b)-isLate(a))||(!a.check_out-!b.check_out?(!b.check_out-!a.check_out):0)||(new Date(b.check_in)-new Date(a.check_in)));
  if(!list.length){$('list').innerHTML='<p class="empty">'+(view==='in'?'No vehicles in the field right now.':'No trips in this period.')+'</p>';return}
- const H=['Status','Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Check out','Duration',''];
+ const H=['Status','Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Check out','Duration',''];
  $('list').innerHTML='<div class="scroll"><table class="stack"><thead><tr>'+H.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+list.map(r=>{
   const late=isLate(r),d=(r.check_out?new Date(r.check_out):now)-new Date(r.check_in);
   const st=r.check_out?'<span class="pill out">Returned</span>':late?'<span class="pill late">Overdue</span>':'<span class="pill in">In field</span>';
-  const c=[st,esc(r.crew),esc(r.plate),esc(r.door_no),esc(r.driver),'<a href="tel:'+esc(r.phone)+'">'+esc(r.phone)+'</a>',r.thuraya?'<a href="tel:'+esc(r.thuraya)+'">'+esc(r.thuraya)+'</a>':'',esc(r.location),esc(r.swo),esc(r.supervisor),esc(r.passengers),fmt(r.check_in),r.check_out?fmt(r.check_out)+(r.closed_by==='admin'?' <span class="muted">(admin)</span>':''):'',dur(d),r.check_out?'':'<button data-id="'+esc(r.id)+'">Check out</button>'];
+  const c=[st,esc(r.crew),esc(r.plate),esc(r.door_no),esc(r.driver),'<a href="tel:'+esc(r.phone)+'">'+esc(r.phone)+'</a>',r.thuraya?'<a href="tel:'+esc(r.thuraya)+'">'+esc(r.thuraya)+'</a>':'',esc(r.location),esc(r.swo),esc(r.supervisor),esc(r.passengers),fmt(r.check_in),fmt(r.expected_out),r.check_out?fmt(r.check_out)+(r.closed_by==='admin'?' <span class="muted">(admin)</span>':''):'',dur(d),r.check_out?'':'<button data-id="'+esc(r.id)+'">Check out</button>'];
   return '<tr class="'+(late?'late':'')+'">'+c.map((v,i)=>'<td data-l="'+H[i]+'"'+(i===10?' class="pax"':'')+'>'+v+'</td>').join('')+'</tr>'}).join('')+'</tbody></table></div>';
 }
 
@@ -232,10 +232,10 @@ $('alertH').onchange=()=>{ls.set('jm_alertH',$('alertH').value);render()};
 $('from').onchange=load;$('to').onchange=load;
 
 $('csv').onclick=()=>{
- const H=['Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Check out','Duration (min)','Closed by'];
+ const H=['Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Check out','Duration (min)','Closed by'];
  const c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const t=v=>v?new Date(v).toLocaleString('sv-SE').slice(0,16):'';
- const body=rows.slice().sort((a,b)=>new Date(a.check_in)-new Date(b.check_in)).map(r=>[r.crew,r.plate,r.door_no,r.driver,r.phone,r.thuraya,r.location,r.swo,r.supervisor,r.passengers,t(r.check_in),t(r.check_out),r.check_out?Math.round((new Date(r.check_out)-new Date(r.check_in))/60000):'',r.closed_by].map(c).join(','));
+ const body=rows.slice().sort((a,b)=>new Date(a.check_in)-new Date(b.check_in)).map(r=>[r.crew,r.plate,r.door_no,r.driver,r.phone,r.thuraya,r.location,r.swo,r.supervisor,r.passengers,t(r.check_in),t(r.expected_out),t(r.check_out),r.check_out?Math.round((new Date(r.check_out)-new Date(r.check_in))/60000):'',r.closed_by].map(c).join(','));
  const blob=new Blob(['﻿'+[H.map(c).join(','),...body].join('\r\n')],{type:'text/csv'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='trips_'+$('from').value+'_'+$('to').value+'.csv';document.body.append(a);a.click();a.remove();
 };
