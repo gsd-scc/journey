@@ -36,6 +36,8 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:14p
 dt{color:var(--mute)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .stack{display:grid;gap:10px}
 .small{font-size:14px;color:var(--mute)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:-4px}
+.chips button{min-height:40px;font-size:15px;width:auto;padding:0 12px;font-weight:600}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(420px,calc(100vw - 24px));padding:20px}
 dialog::backdrop{background:#0009}
 [hidden]{display:none!important}
@@ -63,6 +65,8 @@ dialog::backdrop{background:#0009}
    <label>SWO No.<input id="swo" autocomplete="off" autocapitalize="characters" maxlength="40"></label>
    <label>Supervisor <span class="req">*</span><input id="supervisor" autocomplete="off" maxlength="80"></label>
   </div>
+  <label>Expected Check-out <span class="req">*</span><input id="expected" type="datetime-local"></label>
+  <div class="chips" aria-label="Quick expected times"><button type="button" data-h="2">+2 h</button><button type="button" data-h="4">+4 h</button><button type="button" data-h="8">+8 h</button><button type="button" data-h="10">+10 h</button><button type="button" data-h="12">+12 h</button></div>
   <label>Passengers<textarea id="passengers" maxlength="300" placeholder="One name per line"></textarea></label>
   <p class="err" id="inErr" role="alert"></p>
   <button class="pri" type="submit" id="inBtn">Check In</button>
@@ -94,7 +98,7 @@ dialog::backdrop{background:#0009}
 const C=window.JM_CONFIG||{};
 const $=id=>document.getElementById(id);
 const F=['crew','plate','door_no','driver','phone','thuraya','location','swo','supervisor','passengers'];
-const LABELS={crew:'Crew',driver:'Assigned',phone:'Phone',thuraya:'Thuraya',plate:'Plate',door_no:'Door No.',location:'Location',swo:'SWO',supervisor:'Supervisor',passengers:'Passengers'};
+const LABELS={crew:'Crew',driver:'Assigned',phone:'Phone',thuraya:'Thuraya',plate:'Plate',door_no:'Door No.',location:'Location',swo:'SWO',supervisor:'Supervisor',passengers:'Passengers',expected_out:'Expected out'};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 // Bring over saved details and open trip from the old address
 try{if(location.hash.startsWith('#m=')){const d=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(3))))));
@@ -111,6 +115,8 @@ async function rpc(fn,args){
 }
 const fmtTime=t=>new Date(t).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const dur=ms=>{const m=Math.max(0,Math.floor(ms/60000));return m>=60?Math.floor(m/60)+'h '+(m%60)+'m':m+'m'};
+const pad2=n=>String(n).padStart(2,'0');
+const toLocalInput=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'T'+pad2(d.getHours())+':'+pad2(d.getMinutes())};
 const show=v=>['inView','tripView','loadView'].forEach(x=>$(x).hidden=x!==v);
 
 let trip=null,timer=null;
@@ -118,6 +124,7 @@ let trip=null,timer=null;
 function showForm(){
  const p=store.get('jm_profile')||{};
  F.forEach(k=>$(k).value=p[k]||'');
+ $('expected').value='';
  $('inErr').textContent='';
  show('inView');
 }
@@ -128,7 +135,7 @@ function showTrip(){
  $('tStatus').className='status'+(open?'':' done');
  $('tSinceLbl').textContent=open?'Time in field':'Trip duration';
  $('tAt').textContent='In: '+fmtTime(trip.check_in)+(trip.check_out?'  ·  Out: '+fmtTime(trip.check_out):'');
- $('tInfo').replaceChildren(...F.filter(k=>trip[k]).flatMap(k=>{const dt=document.createElement('dt');dt.textContent=LABELS[k];const dd=document.createElement('dd');dd.textContent=trip[k];return[dt,dd]}));
+ $('tInfo').replaceChildren(...[...F,'expected_out'].filter(k=>trip[k]).flatMap(k=>{const dt=document.createElement('dt');dt.textContent=LABELS[k];const dd=document.createElement('dd');dd.textContent=k==='expected_out'?fmtTime(trip[k]):trip[k];return[dt,dd]}));
  $('outBtn').hidden=!open;$('newBtn').hidden=open;$('outErr').textContent='';
  const tick=()=>$('tSince').textContent=dur((trip.check_out?new Date(trip.check_out):Date.now())-new Date(trip.check_in));
  tick();clearInterval(timer);if(open)timer=setInterval(tick,30000);
@@ -141,15 +148,19 @@ $('inForm').addEventListener('submit',async e=>{
  const miss=['crew','plate','driver','phone','location','supervisor'].filter(k=>!v[k]);
  if(miss.length){$('inErr').textContent='Please fill: '+miss.map(k=>LABELS[k]).join(', ');$(miss[0]).focus();return}
  if(v.phone.replace(/\D/g,'').length<5){$('inErr').textContent='Phone number looks too short.';$('phone').focus();return}
+ const exp=$('expected').value?new Date($('expected').value):null;
+ if(!exp||isNaN(exp)){$('inErr').textContent='Please fill: Expected Check-out';$('expected').focus();return}
+ if(exp<Date.now()-5*60000){$('inErr').textContent='Expected Check-out must be later than now.';$('expected').focus();return}
+ if(exp>Date.now()+7*86400000){$('inErr').textContent='Expected Check-out is too far ahead.';$('expected').focus();return}
  store.set('jm_profile',v);
  $('inBtn').disabled=true;$('inErr').textContent='';
  try{
-  const r=await rpc('check_in',{p_crew:v.crew,p_driver:v.driver,p_phone:v.phone,p_thuraya:v.thuraya,p_plate:v.plate,p_passengers:v.passengers,p_location:v.location,p_swo:v.swo,p_supervisor:v.supervisor,p_door:v.door_no});
+  const r=await rpc('check_in',{p_crew:v.crew,p_driver:v.driver,p_phone:v.phone,p_thuraya:v.thuraya,p_plate:v.plate,p_passengers:v.passengers,p_location:v.location,p_swo:v.swo,p_supervisor:v.supervisor,p_door:v.door_no,p_expected:exp.toISOString()});
   store.set('jm_token',r.token);
-  trip={...v,crew:v.crew.toUpperCase(),plate:v.plate.toUpperCase(),swo:v.swo.toUpperCase(),door_no:v.door_no.toUpperCase(),check_in:r.check_in,check_out:null};
+  trip={...v,crew:v.crew.toUpperCase(),plate:v.plate.toUpperCase(),swo:v.swo.toUpperCase(),door_no:v.door_no.toUpperCase(),expected_out:exp.toISOString(),check_in:r.check_in,check_out:null};
   showTrip();
  }catch(x){
-  $('inErr').textContent=/OPEN_TRIP_EXISTS/.test(x.message)?'This vehicle is already checked in. Check out first, or call the admin if that trip was opened on another phone.':'Could not check in. Check your signal and try again. ('+x.message+')';
+  $('inErr').textContent=/OPEN_TRIP_EXISTS/.test(x.message)?'This vehicle is already checked in. Check out first, or call the admin if that trip was opened on another phone.':/BAD_EXPECTED/.test(x.message)?'Expected Check-out must be later than now.':'Could not check in. Check your signal and try again. ('+x.message+')';
  }
  $('inBtn').disabled=false;
 });
@@ -162,6 +173,7 @@ $('yes').onclick=async()=>{
  catch(x){$('outErr').textContent='Could not check out. Check your signal and try again. ('+x.message+')'}
  $('outBtn').disabled=false;
 };
+document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{$('expected').value=toLocalInput(Date.now()+b.dataset.h*3600000)});
 $('newBtn').onclick=()=>{trip=null;clearInterval(timer);showForm()};
 
 (async()=>{
