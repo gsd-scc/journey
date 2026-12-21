@@ -83,6 +83,12 @@ dialog::backdrop{background:#0009}
  <button id="newBtn" hidden>Start a new trip</button>
 </section>
 
+<section class="card stack" id="pausedView" hidden>
+ <p class="status" style="align-self:flex-start;width:fit-content;background:#b45309;color:#fff">Temporarily suspended</p>
+ <p>This link is temporarily suspended pending approval. Please do not use it to check in.</p>
+ <p>Report your departure and return to the Journey Management Coordinator as before, or call <a href="tel:0138754075"><b>GSD-SCC 013-875-4075</b></a>.</p>
+</section>
+
 <section class="card" id="loadView"><p>Loading…</p></section>
 </main>
 
@@ -117,11 +123,12 @@ const fmtTime=t=>new Date(t).toLocaleString([], {weekday:'short',day:'numeric',m
 const dur=ms=>{const m=Math.max(0,Math.floor(ms/60000));return m>=60?Math.floor(m/60)+'h '+(m%60)+'m':m+'m'};
 const pad2=n=>String(n).padStart(2,'0');
 const toLocalInput=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'T'+pad2(d.getHours())+':'+pad2(d.getMinutes())};
-const show=v=>['inView','tripView','loadView'].forEach(x=>$(x).hidden=x!==v);
+const show=v=>['inView','tripView','loadView','pausedView'].forEach(x=>$(x).hidden=x!==v);
 
 let trip=null,timer=null;
 
 function showForm(){
+ if(C.paused){show('pausedView');return}
  const p=store.get('jm_profile')||{};
  F.forEach(k=>$(k).value=p[k]||'');
  $('expected').value='';
@@ -136,7 +143,7 @@ function showTrip(){
  $('tSinceLbl').textContent=open?'Time in field':'Trip duration';
  $('tAt').textContent='In: '+fmtTime(trip.check_in)+(trip.check_out?'  ·  Out: '+fmtTime(trip.check_out):'');
  $('tInfo').replaceChildren(...[...F,'expected_out'].filter(k=>trip[k]).flatMap(k=>{const dt=document.createElement('dt');dt.textContent=LABELS[k];const dd=document.createElement('dd');dd.textContent=k==='expected_out'?fmtTime(trip[k]):trip[k];return[dt,dd]}));
- $('outBtn').hidden=!open;$('newBtn').hidden=open;$('outErr').textContent='';
+ $('outBtn').hidden=!open;$('newBtn').hidden=open||!!C.paused;$('outErr').textContent='';
  const tick=()=>$('tSince').textContent=dur((trip.check_out?new Date(trip.check_out):Date.now())-new Date(trip.check_in));
  tick();clearInterval(timer);if(open)timer=setInterval(tick,30000);
  show('tripView');
@@ -144,6 +151,7 @@ function showTrip(){
 
 $('inForm').addEventListener('submit',async e=>{
  e.preventDefault();
+ if(C.paused){show('pausedView');return}
  const v={};F.forEach(k=>v[k]=$(k).value.trim());
  const miss=['crew','plate','driver','phone','location','supervisor'].filter(k=>!v[k]);
  if(miss.length){$('inErr').textContent='Please fill: '+miss.map(k=>LABELS[k]).join(', ');$(miss[0]).focus();return}
