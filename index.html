@@ -45,7 +45,7 @@ dialog::backdrop{background:#0009}
 </style>
 </head>
 <body>
-<header><h1 id="appTitle">Journey Management</h1><p>Check in when you leave camp. Check out when you are back.</p></header>
+<header><h1 id="appTitle">Journey Management</h1><p id="sub">Check in when you leave camp. Check out when you are back.</p></header>
 <main>
 
 <section class="card" id="inView" hidden>
@@ -83,10 +83,8 @@ dialog::backdrop{background:#0009}
  <button id="newBtn" hidden>Start a new trip</button>
 </section>
 
-<section class="card stack" id="pausedView" hidden>
- <p class="status" style="align-self:flex-start;width:fit-content;background:#b45309;color:#fff">Temporarily suspended</p>
- <p>This link is temporarily suspended pending approval. Please do not use it to check in.</p>
- <p>Report your departure and return to the Journey Management Coordinator as before, or call <a href="tel:0138754075"><b>GSD-SCC 013-875-4075</b></a>.</p>
+<section class="card" id="pausedView" hidden>
+ <p style="margin:0;font-size:20px;font-weight:700">This link is closed.</p>
 </section>
 
 <section class="card" id="loadView"><p>Loading…</p></section>
@@ -112,6 +110,7 @@ try{if(location.hash.startsWith('#m=')){const d=JSON.parse(decodeURIComponent(es
  if(d.t&&!localStorage.getItem('jm_token'))localStorage.setItem('jm_token',JSON.stringify(d.t));
  history.replaceState(null,'',location.pathname)}}catch(e){}
 if(C.title){$('appTitle').textContent=C.title;document.title=C.title}
+if(C.paused)$('sub').hidden=true;
 
 async function rpc(fn,args){
  const r=await fetch(C.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':C.key,'Content-Type':'application/json'},body:JSON.stringify(args)});
