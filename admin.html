@@ -186,7 +186,7 @@ $('login').addEventListener('submit',async e=>{
  e.preventDefault();$('loginErr').textContent='';
  try{
   await auth({email:$('email').value.trim(),password:$('pass').value},'password');
-  $('pass').value='';await afterPassword();
+  $('pass').value='';start();
  }catch(x){$('loginErr').textContent=x.message}
 });
 
@@ -264,7 +264,7 @@ function start(){$('login').hidden=true;$('app').hidden=false;$('stats').hidden=
 
 if(!C.url||/YOUR-PROJECT/.test(C.url)){document.body.insertAdjacentHTML('beforeend','<p class="err" style="padding:16px">Setup not finished: add the Supabase URL and key in config.js.</p>')}
 else if(setTok){$('setpw').hidden=false}
-else if(sess&&jwtAal(sess.access)==='aal2')start();else{ss.del('jm_admin');sess=null;$('login').hidden=false}
+else if(sess)start();else{ss.del('jm_admin');sess=null;$('login').hidden=false}
 }
 </script>
 </body>
