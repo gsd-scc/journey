@@ -113,7 +113,12 @@ if(C.title){$('appTitle').textContent=C.title;document.title=C.title}
 if(C.paused)$('sub').hidden=true;
 
 async function rpc(fn,args){
- const r=await fetch(C.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':C.key,'Content-Type':'application/json'},body:JSON.stringify(args)});
+ // Give up after 15 s so a weak signal never leaves the page stuck on Loading.
+ const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
+ let r;
+ try{r=await fetch(C.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':C.key,'Content-Type':'application/json'},body:JSON.stringify(args),signal:ac.signal})}
+ catch(e){throw new Error(e.name==='AbortError'?'no reply in 15 s':'no connection')}
+ finally{clearTimeout(tm)}
  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
  if(!r.ok){const m=(j&&(j.message||j.hint))||('Error '+r.status);throw new Error(m)}
  return j;
@@ -137,6 +142,7 @@ function showForm(){
 
 function showTrip(){
  const open=!trip.check_out;
+ if(open)store.set('jm_trip',trip);else store.del('jm_trip');
  $('tStatus').textContent=open?'In field':'Checked out';
  $('tStatus').className='status'+(open?'':' done');
  $('tSinceLbl').textContent=open?'Time in field':'Trip duration';
@@ -176,25 +182,35 @@ $('outBtn').onclick=()=>{$('confirmTxt').textContent=(trip.plate||'')+' · '+(tr
 $('no').onclick=()=>$('confirm').close();
 $('yes').onclick=async()=>{
  $('confirm').close();$('outBtn').disabled=true;
- try{const r=await rpc('check_out',{p_token:store.get('jm_token')});trip.check_out=r.check_out||new Date().toISOString();store.del('jm_token');showTrip()}
+ try{const r=await rpc('check_out',{p_token:store.get('jm_token')});trip.check_out=r.check_out||new Date().toISOString();store.del('jm_token');store.del('jm_trip');showTrip()}
  catch(x){$('outErr').textContent='Could not check out. Check your signal and try again. ('+x.message+')'}
  $('outBtn').disabled=false;
 };
 document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{$('expected').value=toLocalInput(Date.now()+b.dataset.h*3600000)});
 $('newBtn').onclick=()=>{trip=null;clearInterval(timer);showForm()};
 
-(async()=>{
+async function init(){
  if(!C.url||/YOUR-PROJECT/.test(C.url)){$('loadView').innerHTML='<p class="err">Setup not finished: add the Supabase URL and key in config.js.</p>';return}
  const tok=store.get('jm_token');
  if(!tok){showForm();return}
+ $('loadView').innerHTML='<p>Loading\u2026</p>';show('loadView');
  try{
   const t=await rpc('get_my_trip',{p_token:tok});
   if(t&&!t.check_out){trip=t;showTrip()}
-  else{store.del('jm_token');if(t){trip=t;showTrip()}else showForm()}
+  else{store.del('jm_token');if(t){trip=t;showTrip()}else{store.del('jm_trip');showForm()}}
  }catch(x){
-  $('loadView').innerHTML='';const p=document.createElement('p');p.className='err';p.textContent='No connection. Pull down to refresh. ('+x.message+')';$('loadView').append(p);
+  const saved=store.get('jm_trip');
+  if(saved&&saved.check_in){
+   trip=saved;showTrip();
+   $('outErr').textContent='Weak signal: showing the trip saved on this phone. Check Out will work when the signal is back.';
+  }else{
+   const p=document.createElement('p');p.className='err';p.textContent='Could not reach the server ('+x.message+'). Check your signal.';
+   const b=document.createElement('button');b.className='pri';b.textContent='Try again';b.onclick=init;
+   const w=document.createElement('div');w.className='stack';w.append(p,b);$('loadView').replaceChildren(w);
+  }
  }
-})();
+}
+init();
 }
 </script>
 </body>
