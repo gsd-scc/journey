@@ -1,99 +1,141 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#c8371e">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0033a0">
 <meta name="robots" content="noindex">
-<title>Journey Check-in</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<title>Journey Management</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#111,#f1eee9);--mute:light-dark(#5d5853,#a8a29b);--line:light-dark(#d4cfc8,#3a3531);--acc:#c8371e;--ok:light-dark(#1d6b3a,#6fcf8f)}
+:root{--blue:#00a3e0;--dblue:#0033a0;--green:#84bd00;--dgreen:#00843d;--red:#c62828;--amber:#b45309;
+ --bg:#f3f5f8;--panel:#fff;--ink:#0b1b33;--mute:#5a6678;--line:#d5dbe4;--field:#f8fafc}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif}
-header{background:var(--acc);color:#fff;padding:18px 16px}
-header h1{margin:0;font-size:clamp(26px,7vw,36px);line-height:1.05;max-width:560px;margin-inline:auto}
-header p{margin:4px auto 0;max-width:560px;opacity:.9;font-size:15px}
-main{max-width:560px;margin:0 auto;padding:16px}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Geeza Pro",Tahoma,sans-serif}
+header{background:var(--dblue);color:#fff;padding:14px 16px 16px;padding-top:max(14px,env(safe-area-inset-top))}
+.hwrap{max-width:560px;margin:0 auto;display:flex;align-items:flex-start;gap:12px}
+.hwrap>div{flex:1}
+.unit{font-size:13px;font-weight:700;letter-spacing:.08em;color:#9fdcf5}
+h1{margin:2px 0 0;font-size:clamp(24px,6.5vw,32px);line-height:1.1}
+#sub{margin:6px 0 0;font-size:15px;color:#d6e4f7}
+.lang{width:auto;min-height:40px;padding:0 14px;border-radius:999px;background:transparent;color:#fff;border:1.5px solid #ffffff99;font-size:15px;font-weight:700}
+.stripe{height:5px;background:linear-gradient(90deg,var(--blue),var(--green))}
+main{max-width:560px;margin:0 auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
 form{display:grid;gap:12px}
 label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
-input,textarea{font:inherit;font-size:16px;color:var(--ink);width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:10px 12px}
+input:focus,textarea:focus{border-color:var(--blue);background:#fff}
 textarea{min-height:76px;resize:vertical}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-button{font:inherit;font-weight:700;min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 16px;cursor:pointer;font-size:18px;width:100%}
+button,.btn{font:inherit;font-weight:700;min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 16px;cursor:pointer;font-size:18px;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;text-align:center}
 button:disabled{opacity:.55}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-.go{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.err{color:var(--acc);font-weight:600;margin:0;min-height:1.2em;font-size:15px}
-.req{color:var(--acc)}
-.status{display:inline-block;background:var(--acc);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}
-.status.done{background:var(--ok);color:var(--bg)}
-.big{font-size:40px;font-weight:700;line-height:1;margin:10px 0 4px}
-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:14px 0}
-dt{color:var(--mute)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
-.stack{display:grid;gap:10px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.pri{background:var(--dblue);border-color:var(--dblue);color:#fff}
+.okb{background:var(--dgreen);border-color:var(--dgreen);color:#fff;min-height:68px;font-size:21px}
+.okb.due{background:var(--amber);border-color:var(--amber);animation:pulse 1.6s ease-in-out infinite}
+.help{background:#fff;border:2px solid var(--red);color:var(--red)}
+.call{background:#fff;border:2px solid var(--blue);color:var(--dblue)}
+.out{background:var(--ink);border-color:var(--ink);color:#fff}
+.danger{background:var(--red);border-color:var(--red);color:#fff}
+@keyframes pulse{50%{filter:brightness(1.15)}}
+.err{color:var(--red);font-weight:600;margin:0;min-height:1.2em;font-size:15px}
+.note{margin:0;font-size:14px;color:var(--mute)}
+.req{color:var(--red)}
+.status{display:inline-block;background:var(--blue);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}
+.status.done{background:var(--dgreen)}
+.status.late{background:var(--amber)}
+.status.help{background:var(--red)}
+.big{font-size:40px;font-weight:700;line-height:1;margin:8px 0 4px;color:var(--dblue)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.due-line{font-size:15px;font-weight:600;color:var(--mute);text-align:center;margin:-2px 0 0}
+.due-line.due{color:var(--amber)}
+.banner{border-radius:12px;padding:12px 14px;font-weight:600;font-size:15px}
+.banner.help{background:#fdecec;color:#8e1c1c;border:1px solid #f3b9b9}
+.banner.ack{background:#e8f5ec;color:#0f5c2b;border:1px solid #b5dcc2}
+.banner.queue{background:#fff6e5;color:#7a4300;border:1px solid #f2d39a}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:6px 0 0}
+dt{color:var(--mute)}dd{margin:0;font-weight:600;overflow-wrap:anywhere;white-space:pre-line}
+details summary{cursor:pointer;font-weight:700;color:var(--dblue);padding:6px 0;min-height:44px;display:flex;align-items:center}
+.stack{display:grid;gap:12px}
 .small{font-size:14px;color:var(--mute)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:-4px}
-.chips button{min-height:40px;font-size:15px;width:auto;padding:0 12px;font-weight:600}
-dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(420px,calc(100vw - 24px));padding:20px}
-dialog::backdrop{background:#0009}
+.chips button{min-height:40px;font-size:15px;width:auto;padding:0 12px;font-weight:600;color:var(--dblue)}
+dialog{border:0;border-radius:16px;background:var(--panel);color:var(--ink);width:min(420px,calc(100vw - 24px));padding:20px}
+dialog::backdrop{background:#0b1b33b3}
+.dlgT{font-size:19px;font-weight:700;margin:0 0 6px}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+[dir=rtl] .ltr{direction:ltr;unicode-bidi:isolate}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header><h1 id="appTitle">Journey Management</h1><p id="sub">Check in when you leave camp. Check out when you are back.</p></header>
+<header>
+ <div class="hwrap">
+  <div><div class="unit">GSD-SCC</div><h1 id="appTitle" data-t="title">Journey Management</h1><p id="sub" data-t="sub">Check in when you leave for the field. Check out when you are back.</p></div>
+  <button class="lang" id="langBtn" type="button" lang="ar">عربي</button>
+ </div>
+</header>
+<div class="stripe"></div>
 <main>
+<div class="banner queue" id="queueBanner" hidden role="status"></div>
 
 <section class="card" id="inView" hidden>
  <form id="inForm" novalidate>
   <div class="two">
-   <label>Crew No. <span class="req">*</span><input id="crew" autocomplete="off" autocapitalize="characters" maxlength="40"></label>
-   <label>Vehicle plate <span class="req">*</span><input id="plate" autocomplete="off" autocapitalize="characters" maxlength="20"></label>
+   <label><span><span data-t="f_crew">Crew No.</span> <span class="req">*</span></span><input id="crew" autocomplete="off" autocapitalize="characters" maxlength="40"></label>
+   <label><span><span data-t="f_plate">Vehicle plate</span> <span class="req">*</span></span><input id="plate" autocomplete="off" autocapitalize="characters" maxlength="20"></label>
   </div>
-  <label>Vehicle door No.<input id="door_no" autocomplete="off" autocapitalize="characters" maxlength="20"></label>
-  <label>Assigned person <span class="req">*</span><input id="driver" autocomplete="name" maxlength="80"></label>
+  <label><span data-t="f_door">Vehicle door No.</span><input id="door_no" autocomplete="off" autocapitalize="characters" maxlength="20"></label>
+  <label><span><span data-t="f_driver">Assigned person</span> <span class="req">*</span></span><input id="driver" autocomplete="name" maxlength="80"></label>
   <div class="two">
-   <label>Phone No. <span class="req">*</span><input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="25"></label>
-   <label>Thuraya No.<input id="thuraya" type="tel" inputmode="tel" autocomplete="off" maxlength="25"></label>
+   <label><span><span data-t="f_phone">Phone No.</span> <span class="req">*</span></span><input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="25"></label>
+   <label><span data-t="f_thuraya">Thuraya No.</span><input id="thuraya" type="tel" inputmode="tel" autocomplete="off" maxlength="25"></label>
   </div>
-  <label>Location / site <span class="req">*</span><input id="location" autocomplete="off" maxlength="120"></label>
+  <label><span><span data-t="f_location">Location / site</span> <span class="req">*</span></span><input id="location" autocomplete="off" maxlength="120"></label>
   <div class="two">
-   <label>SWO No.<input id="swo" autocomplete="off" autocapitalize="characters" maxlength="40"></label>
-   <label>Supervisor <span class="req">*</span><input id="supervisor" autocomplete="off" maxlength="80"></label>
+   <label><span data-t="f_swo">SWO No.</span><input id="swo" autocomplete="off" autocapitalize="characters" maxlength="40"></label>
+   <label><span><span data-t="f_supervisor">Supervisor</span> <span class="req">*</span></span><input id="supervisor" autocomplete="off" maxlength="80"></label>
   </div>
-  <label>Expected Check-out <span class="req">*</span><input id="expected" type="datetime-local"></label>
-  <div class="chips" aria-label="Quick expected times"><button type="button" data-h="2">+2 h</button><button type="button" data-h="4">+4 h</button><button type="button" data-h="8">+8 h</button><button type="button" data-h="10">+10 h</button><button type="button" data-h="12">+12 h</button></div>
-  <label>Passengers<textarea id="passengers" maxlength="300" placeholder="One name per line"></textarea></label>
+  <label><span><span data-t="f_expected">Expected Check-out</span> <span class="req">*</span></span><input id="expected" type="datetime-local"></label>
+  <div class="chips"><button type="button" data-h="2">+2 h</button><button type="button" data-h="4">+4 h</button><button type="button" data-h="8">+8 h</button><button type="button" data-h="10">+10 h</button><button type="button" data-h="12">+12 h</button></div>
+  <label><span data-t="f_passengers">Passengers</span><textarea id="passengers" maxlength="300" data-tp="ph_passengers" placeholder="One name per line"></textarea></label>
   <p class="err" id="inErr" role="alert"></p>
-  <button class="pri" type="submit" id="inBtn">Check In</button>
-  <p class="small">Your details are saved on this phone, so next time you only press Check In.</p>
+  <button class="pri" type="submit" id="inBtn" data-t="checkin">Check In</button>
+  <p class="note" data-t="loc_note">Your location is saved only when you press Check In, Check Out or Need Help.</p>
+  <p class="note" data-t="saved_note">Your details are saved on this phone, so next time you only press Check In.</p>
  </form>
 </section>
 
-<section class="card stack" id="tripView" hidden>
- <div><span class="status" id="tStatus">In field</span></div>
- <div><div class="small" id="tSinceLbl">Checked in</div><div class="big" id="tSince"></div><div class="small" id="tAt"></div></div>
- <dl id="tInfo"></dl>
- <p class="err" id="outErr" role="alert"></p>
- <button class="go" id="outBtn">Check Out</button>
- <button id="newBtn" hidden>Start a new trip</button>
+<section class="stack" id="tripView" hidden>
+ <div class="banner help" id="helpBanner" hidden role="alert"></div>
+ <div class="card stack">
+  <div class="row"><span class="status" id="tStatus"></span><span class="small ltr" id="tPlate"></span></div>
+  <div><div class="small" id="tSinceLbl"></div><div class="big" id="tSince"></div><div class="small" id="tAt"></div></div>
+  <div class="stack" id="openActions">
+   <button class="okb" id="okBtn" type="button"><span aria-hidden="true">✓</span><span data-t="ok">I'm OK</span></button>
+   <p class="due-line" id="dueLine"></p>
+   <button class="help" id="helpBtn" type="button"><span aria-hidden="true">!</span><span data-t="help">Need Help</span></button>
+   <a class="btn call" id="callBtn" href="tel:0138754075"><span aria-hidden="true">☎</span><span data-t="call">Call Control Center</span></a>
+  </div>
+  <p class="err" id="outErr" role="alert"></p>
+  <button class="out" id="outBtn" type="button" data-t="checkout">Check Out</button>
+  <button id="newBtn" type="button" hidden data-t="newtrip">Start a new trip</button>
+  <details><summary data-t="details">Trip details</summary><dl id="tInfo"></dl></details>
+ </div>
 </section>
 
 <section class="card" id="pausedView" hidden>
- <p style="margin:0;font-size:20px;font-weight:700">This link is closed.</p>
+ <p style="margin:0;font-size:20px;font-weight:700" data-t="closed">This link is closed.</p>
 </section>
 
-<section class="card" id="loadView"><p>Loading…</p></section>
+<section class="card" id="loadView"><p data-t="loading">Loading…</p></section>
 </main>
 
-<dialog id="confirm">
- <p style="font-size:18px;font-weight:700;margin-top:0">Check out now?</p>
- <p class="small" id="confirmTxt"></p>
- <div class="stack"><button class="go" id="yes">Yes, check out</button><button id="no">Cancel</button></div>
+<dialog id="dlg">
+ <p class="dlgT" id="dlgT"></p>
+ <p class="small" id="dlgTxt"></p>
+ <div class="stack" style="margin-top:14px"><button id="dlgYes" type="button"></button><button id="dlgNo" type="button" data-t="cancel">Cancel</button></div>
 </dialog>
 
 <script src="config.js"></script>
@@ -101,111 +143,268 @@ dialog::backdrop{background:#0009}
 {
 const C=window.JM_CONFIG||{};
 const $=id=>document.getElementById(id);
+const OK_EVERY=2*3600000;   // crews press "I'm OK" every 2 hours
+const SCC='013-875-4075';
 const F=['crew','plate','door_no','driver','phone','thuraya','location','swo','supervisor','passengers'];
-const LABELS={crew:'Crew',driver:'Assigned',phone:'Phone',thuraya:'Thuraya',plate:'Plate',door_no:'Door No.',location:'Location',swo:'SWO',supervisor:'Supervisor',passengers:'Passengers',expected_out:'Expected out'};
+
+// ---------- language ----------
+const T={
+ en:{title:'Journey Management',sub:'Check in when you leave for the field. Check out when you are back.',
+  f_crew:'Crew No.',f_plate:'Vehicle plate',f_door:'Vehicle door No.',f_driver:'Assigned person',f_phone:'Phone No.',f_thuraya:'Thuraya No.',
+  f_location:'Location / site',f_swo:'SWO No.',f_supervisor:'Supervisor',f_expected:'Expected Check-out',f_passengers:'Passengers',ph_passengers:'One name per line',
+  checkin:'Check In',checkout:'Check Out',newtrip:'Start a new trip',ok:"I'm OK",help:'Need Help',call:'Call Control Center',details:'Trip details',cancel:'Cancel',
+  loc_note:'Your location is saved only when you press Check In, Check Out or Need Help.',saved_note:'Your details are saved on this phone, so next time you only press Check In.',
+  closed:'This link is closed.',loading:'Loading…',
+  st_in:'In field',st_out:'Checked out',st_due:'Status check due',st_help:'Help requested',st_wait:'Waiting for signal',
+  time_in:'Time in field',time_trip:'Trip duration',in_at:'In',out_at:'Out',
+  due_in:'Next "I\'m OK" in {t}',due_now:'Press "I\'m OK" now — due {t} ago',ok_sent:'"I\'m OK" sent at {t}',
+  help_title:'Send a help request?',help_txt:'The Control Center will see your request and your location. If you can, also call {n}.',help_yes:'Yes, send help request',
+  help_sent:'Help request sent at {t}. If you can, call the Control Center: {n}.',help_ack:'The Control Center received your help request at {t}.',
+  out_title:'Check out now?',out_yes:'Yes, check out',
+  q_waiting:'No signal: {n} saved on this phone. It will be sent automatically when the signal returns.',q_one:'1 action',q_many:'{n} actions',
+  m_fill:'Please fill: ',m_phone:'Phone number looks too short.',m_exp:'Expected Check-out must be later than now (within 7 days).',
+  m_dup:'This vehicle is already checked in. Check out first, or call the Control Center if that trip was opened on another phone.',
+  m_noloc:'Location not available — sent without it.',m_net:'Could not reach the server ({e}). Check your signal.',retry:'Try again',
+  m_weak:'Weak signal: showing the trip saved on this phone.',m_fail:'Could not send ({e}). Try again.',m_notfound:'Trip not found. Call the Control Center.',
+  notif_ok:'Time to press "I\'m OK"',
+  L:{crew:'Crew',driver:'Assigned',phone:'Phone',thuraya:'Thuraya',plate:'Plate',door_no:'Door No.',location:'Location',swo:'SWO',supervisor:'Supervisor',passengers:'Passengers',expected_out:'Expected out'}},
+ ar:{title:'إدارة الرحلات',sub:'سجّل Check In عند الخروج للميدان، وCheck Out عند العودة.',
+  f_crew:'رقم الطاقم',f_plate:'لوحة المركبة',f_door:'رقم باب المركبة',f_driver:'الشخص المسؤول',f_phone:'رقم الجوال',f_thuraya:'رقم الثريا',
+  f_location:'الموقع',f_swo:'رقم أمر العمل SWO',f_supervisor:'المشرف',f_expected:'وقت العودة المتوقع',f_passengers:'الركاب',ph_passengers:'كل اسم في سطر',
+  checkin:'Check In – خروج للميدان',checkout:'Check Out – عودة من الميدان',newtrip:'بدء رحلة جديدة',ok:'أنا بخير',help:'أحتاج مساعدة',call:'اتصال بمركز التحكم',details:'تفاصيل الرحلة',cancel:'إلغاء',
+  loc_note:'يُحفظ موقعك فقط عند الضغط على Check In أو Check Out أو أحتاج مساعدة.',saved_note:'تُحفظ بياناتك على هذا الجوال، وفي المرة القادمة تضغط Check In فقط.',
+  closed:'هذا الرابط مغلق.',loading:'جارٍ التحميل…',
+  st_in:'في الميدان',st_out:'تم الخروج',st_due:'مطلوب تأكيد الحالة',st_help:'طلب مساعدة',st_wait:'بانتظار التغطية',
+  time_in:'المدة في الميدان',time_trip:'مدة الرحلة',in_at:'دخول',out_at:'خروج',
+  due_in:'التأكيد القادم "أنا بخير" بعد {t}',due_now:'اضغط "أنا بخير" الآن — متأخر {t}',ok_sent:'أُرسل "أنا بخير" الساعة {t}',
+  help_title:'إرسال طلب مساعدة؟',help_txt:'سيظهر طلبك وموقعك لمركز التحكم. إن أمكن، اتصل أيضاً على {n}.',help_yes:'نعم، أرسل طلب المساعدة',
+  help_sent:'أُرسل طلب المساعدة الساعة {t}. إن أمكن، اتصل بمركز التحكم: {n}.',help_ack:'استلم مركز التحكم طلب المساعدة الساعة {t}.',
+  out_title:'تسجيل الخروج الآن؟',out_yes:'نعم، Check Out',
+  q_waiting:'لا توجد تغطية: {n} محفوظة على الجوال وستُرسل تلقائياً عند عودة التغطية.',q_one:'عملية واحدة',q_many:'{n} عمليات',
+  m_fill:'يرجى تعبئة: ',m_phone:'رقم الجوال قصير جداً.',m_exp:'وقت العودة المتوقع يجب أن يكون بعد الآن وخلال 7 أيام.',
+  m_dup:'هذه المركبة مسجّلة في الميدان. سجّل Check Out أولاً، أو اتصل بمركز التحكم إذا فُتحت الرحلة من جوال آخر.',
+  m_noloc:'الموقع غير متاح — أُرسل بدونه.',m_net:'تعذّر الوصول إلى الخادم ({e}). تحقق من التغطية.',retry:'إعادة المحاولة',
+  m_weak:'تغطية ضعيفة: تُعرض الرحلة المحفوظة على هذا الجوال.',m_fail:'تعذّر الإرسال ({e}). حاول مرة أخرى.',m_notfound:'الرحلة غير موجودة. اتصل بمركز التحكم.',
+  notif_ok:'حان وقت الضغط على "أنا بخير"',
+  L:{crew:'الطاقم',driver:'المسؤول',phone:'الجوال',thuraya:'الثريا',plate:'اللوحة',door_no:'رقم الباب',location:'الموقع',swo:'SWO',supervisor:'المشرف',passengers:'الركاب',expected_out:'العودة المتوقعة'}}
+};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let lang=store.get('jm_lang')||'en';
+const t=(k,v={})=>String(T[lang][k]??T.en[k]??k).replace(/\{(\w+)\}/g,(_,x)=>v[x]??'');
+function applyLang(){
+ document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+ document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));
+ $('langBtn').textContent=lang==='ar'?'English':'عربي';$('langBtn').lang=lang==='ar'?'en':'ar';
+ document.title=t('title');
+ if(trip)showTrip();renderQueue();
+}
+$('langBtn').onclick=()=>{lang=lang==='ar'?'en':'ar';store.set('jm_lang',lang);applyLang()};
+
 // Bring over saved details and open trip from the old address
 try{if(location.hash.startsWith('#m=')){const d=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(3))))));
  if(d.p&&!localStorage.getItem('jm_profile'))localStorage.setItem('jm_profile',JSON.stringify(d.p));
  if(d.t&&!localStorage.getItem('jm_token'))localStorage.setItem('jm_token',JSON.stringify(d.t));
  history.replaceState(null,'',location.pathname)}}catch(e){}
-if(C.title){$('appTitle').textContent=C.title;document.title=C.title}
-if(C.paused)$('sub').hidden=true;
 
+// ---------- server ----------
+class NetErr extends Error{}
 async function rpc(fn,args){
- // Give up after 15 s so a weak signal never leaves the page stuck on Loading.
  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
  let r;
  try{r=await fetch(C.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':C.key,'Content-Type':'application/json'},body:JSON.stringify(args),signal:ac.signal})}
- catch(e){throw new Error(e.name==='AbortError'?'no reply in 15 s':'no connection')}
+ catch(e){throw new NetErr(e.name==='AbortError'?'no reply in 15 s':'no connection')}
  finally{clearTimeout(tm)}
- const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
- if(!r.ok){const m=(j&&(j.message||j.hint))||('Error '+r.status);throw new Error(m)}
+ const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
+ if(r.status>=500||r.status===0)throw new NetErr('server '+r.status);
+ if(!r.ok)throw new Error((j&&(j.message||j.hint))||('Error '+r.status));
  return j;
 }
-const fmtTime=t=>new Date(t).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-const dur=ms=>{const m=Math.max(0,Math.floor(ms/60000));return m>=60?Math.floor(m/60)+'h '+(m%60)+'m':m+'m'};
+// Location only at the moment of Check In / Check Out / Need Help. Never blocks for long.
+function getLoc(ms=8000){
+ return new Promise(res=>{
+  if(!navigator.geolocation)return res(null);
+  let done=false;const fin=v=>{if(!done){done=true;res(v)}};
+  setTimeout(()=>fin(null),ms+500);
+  navigator.geolocation.getCurrentPosition(p=>fin({lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)}),()=>fin(null),{enableHighAccuracy:true,timeout:ms,maximumAge:60000});
+ });
+}
+
+// ---------- offline queue: presses are kept on the phone and sent in order when the signal returns ----------
+let queue=store.get('jm_queue')||[];const saveQ=()=>{store.set('jm_queue',queue);renderQueue()};
+function renderQueue(){const n=queue.length;$('queueBanner').hidden=!n;if(n)$('queueBanner').textContent=t('q_waiting',{n:n===1?t('q_one'):t('q_many',{n})})}
+let flushing=false;
+async function flush(){
+ if(flushing||!queue.length)return;flushing=true;
+ try{
+  while(queue.length){
+   const it=queue[0];const args={...it.args};
+   if(args.p_token==='@token'){const tok=store.get('jm_token');if(!tok){queue.shift();saveQ();continue}args.p_token=tok}
+   try{
+    const r=await rpc(it.fn,args);
+    applyResult(it.fn,r,it);
+   }catch(x){
+    if(x instanceof NetErr)break;            // still no signal: keep for later
+    serverRefused(it.fn,x);                   // the server said no: drop it and tell the crew
+   }
+   queue.shift();saveQ();
+  }
+ }finally{flushing=false;renderQueue()}
+}
+async function send(fn,args,local){
+ // Try now; on no signal keep it in the queue (with the time it was pressed).
+ const it={fn,args:{...args,p_at:new Date().toISOString()},local};
+ if(queue.length){queue.push(it);saveQ();flush();return 'queued'}
+ try{const r=await rpc(fn,it.args);applyResult(fn,r,it);return 'sent'}
+ catch(x){if(x instanceof NetErr){queue.push(it);saveQ();return 'queued'}throw x}
+}
+function applyResult(fn,r,it){
+ if(!trip)return;
+ if(fn==='check_in'){store.set('jm_token',r.token);trip.check_in=r.check_in;trip.pending=false}
+ if(fn==='status_ok')trip.last_ok_at=r.last_ok_at;
+ if(fn==='need_help')trip.help_at=r.help_at;
+ if(fn==='check_out'){trip.check_out=r.check_out;store.del('jm_token')}
+ showTrip();
+}
+function serverRefused(fn,x){
+ if(fn==='check_in'){trip=null;store.del('jm_trip');store.del('jm_token');showForm();$('inErr').textContent=/OPEN_TRIP_EXISTS/.test(x.message)?t('m_dup'):t('m_fail',{e:x.message});return}
+ if(trip)$('outErr').textContent=/TRIP_NOT_FOUND/.test(x.message)?t('m_notfound'):t('m_fail',{e:x.message});
+}
+addEventListener('online',flush);setInterval(flush,30000);
+
+// ---------- views ----------
+const fmtTime=x=>new Date(x).toLocaleString(lang==='ar'?'ar-SA-u-nu-latn-ca-gregory':[],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const clock=x=>new Date(x).toLocaleTimeString(lang==='ar'?'ar-SA-u-nu-latn':[],{hour:'2-digit',minute:'2-digit'});
+const dur=ms=>{const m=Math.max(0,Math.floor(ms/60000)),H=lang==='ar'?' س':'h',M=lang==='ar'?' د':'m';return m>=60?Math.floor(m/60)+H+' '+(m%60)+M:m+M};
 const pad2=n=>String(n).padStart(2,'0');
-const toLocalInput=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'T'+pad2(d.getHours())+':'+pad2(d.getMinutes())};
+const toLocalInput=x=>{const d=new Date(x);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'T'+pad2(d.getHours())+':'+pad2(d.getMinutes())};
 const show=v=>['inView','tripView','loadView','pausedView'].forEach(x=>$(x).hidden=x!==v);
 
-let trip=null,timer=null;
+let trip=null,timer=null,notified=null;
 
 function showForm(){
- if(C.paused){show('pausedView');return}
+ if(C.paused){$('sub').hidden=true;show('pausedView');return}
  const p=store.get('jm_profile')||{};
  F.forEach(k=>$(k).value=p[k]||'');
- $('expected').value='';
- $('inErr').textContent='';
+ $('expected').value='';$('inErr').textContent='';
  show('inView');
 }
 
+function lastSign(){return Math.max(+new Date(trip.check_in),trip.last_ok_at?+new Date(trip.last_ok_at):0,trip.help_at?+new Date(trip.help_at):0)}
 function showTrip(){
  const open=!trip.check_out;
  if(open)store.set('jm_trip',trip);else store.del('jm_trip');
- $('tStatus').textContent=open?'In field':'Checked out';
- $('tStatus').className='status'+(open?'':' done');
- $('tSinceLbl').textContent=open?'Time in field':'Trip duration';
- $('tAt').textContent='In: '+fmtTime(trip.check_in)+(trip.check_out?'  ·  Out: '+fmtTime(trip.check_out):'');
- $('tInfo').replaceChildren(...[...F,'expected_out'].filter(k=>trip[k]).flatMap(k=>{const dt=document.createElement('dt');dt.textContent=LABELS[k];const dd=document.createElement('dd');dd.textContent=k==='expected_out'?fmtTime(trip[k]):trip[k];return[dt,dd]}));
- $('outBtn').hidden=!open;$('newBtn').hidden=open||!!C.paused;$('outErr').textContent='';
- const tick=()=>$('tSince').textContent=dur((trip.check_out?new Date(trip.check_out):Date.now())-new Date(trip.check_in));
- tick();clearInterval(timer);if(open)timer=setInterval(tick,30000);
+ const due=open&&Date.now()-lastSign()>=OK_EVERY;
+ const helpOpen=open&&trip.help_at&&!trip.help_ack_at;
+ $('tStatus').textContent=!open?t('st_out'):trip.pending?t('st_wait'):helpOpen?t('st_help'):due?t('st_due'):t('st_in');
+ $('tStatus').className='status'+(!open?' done':helpOpen?' help':due||trip.pending?' late':'');
+ $('tPlate').textContent=[trip.plate,trip.crew].filter(Boolean).join(' · ');
+ $('tSinceLbl').textContent=open?t('time_in'):t('time_trip');
+ $('tAt').textContent=t('in_at')+': '+fmtTime(trip.check_in)+(trip.check_out?'  ·  '+t('out_at')+': '+fmtTime(trip.check_out):'');
+ $('tInfo').replaceChildren(...[...F,'expected_out'].filter(k=>trip[k]).flatMap(k=>{const dt=document.createElement('dt');dt.textContent=T[lang].L[k];const dd=document.createElement('dd');dd.textContent=k==='expected_out'?fmtTime(trip[k]):trip[k];return[dt,dd]}));
+ $('openActions').hidden=!open;$('outBtn').hidden=!open;$('newBtn').hidden=open||!!C.paused;
+ // help banner
+ if(open&&trip.help_at){$('helpBanner').hidden=false;$('helpBanner').className='banner '+(trip.help_ack_at?'ack':'help');$('helpBanner').textContent=trip.help_ack_at?t('help_ack',{t:clock(trip.help_ack_at)}):t('help_sent',{t:clock(trip.help_at),n:SCC})}
+ else $('helpBanner').hidden=true;
+ const tick=()=>{
+  if(!trip)return;
+  $('tSince').textContent=dur((trip.check_out?new Date(trip.check_out):Date.now())-new Date(trip.check_in));
+  if(trip.check_out)return;
+  const left=lastSign()+OK_EVERY-Date.now();
+  $('okBtn').classList.toggle('due',left<=0);$('dueLine').classList.toggle('due',left<=0);
+  $('dueLine').textContent=left>0?t('due_in',{t:dur(left)}):t('due_now',{t:dur(-left)});
+  if(left<=0&&notified!==lastSign()){notified=lastSign();try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
+   try{if('Notification'in window&&Notification.permission==='granted')new Notification(t('notif_ok'),{body:trip.plate||''})}catch(e){}}
+  const st=$('tStatus');if(left<=0&&!trip.pending&&!(trip.help_at&&!trip.help_ack_at)){st.textContent=t('st_due');st.className='status late'}
+ };
+ tick();clearInterval(timer);if(open)timer=setInterval(tick,20000);
  show('tripView');
 }
 
+// ---------- actions ----------
 $('inForm').addEventListener('submit',async e=>{
  e.preventDefault();
- if(C.paused){show('pausedView');return}
+ if(C.paused)return showForm();
  const v={};F.forEach(k=>v[k]=$(k).value.trim());
  const miss=['crew','plate','driver','phone','location','supervisor'].filter(k=>!v[k]);
- if(miss.length){$('inErr').textContent='Please fill: '+miss.map(k=>LABELS[k]).join(', ');$(miss[0]).focus();return}
- if(v.phone.replace(/\D/g,'').length<5){$('inErr').textContent='Phone number looks too short.';$('phone').focus();return}
+ if(miss.length){$('inErr').textContent=t('m_fill')+miss.map(k=>T[lang].L[k]).join(lang==='ar'?'، ':', ');$(miss[0]).focus();return}
+ if(v.phone.replace(/\D/g,'').length<5){$('inErr').textContent=t('m_phone');$('phone').focus();return}
  const exp=$('expected').value?new Date($('expected').value):null;
- if(!exp||isNaN(exp)){$('inErr').textContent='Please fill: Expected Check-out';$('expected').focus();return}
- if(exp<Date.now()-5*60000){$('inErr').textContent='Expected Check-out must be later than now.';$('expected').focus();return}
- if(exp>Date.now()+7*86400000){$('inErr').textContent='Expected Check-out is too far ahead.';$('expected').focus();return}
+ if(!exp||isNaN(exp)){$('inErr').textContent=t('m_fill')+t('f_expected');$('expected').focus();return}
+ if(exp<Date.now()-5*60000||exp>Date.now()+7*86400000){$('inErr').textContent=t('m_exp');$('expected').focus();return}
  store.set('jm_profile',v);
  $('inBtn').disabled=true;$('inErr').textContent='';
+ try{if('Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})}catch(e){}
+ const loc=await getLoc();
+ trip={...v,crew:v.crew.toUpperCase(),plate:v.plate.toUpperCase(),swo:v.swo.toUpperCase(),door_no:v.door_no.toUpperCase(),expected_out:exp.toISOString(),check_in:new Date().toISOString(),check_out:null,pending:true};
  try{
-  const r=await rpc('check_in',{p_crew:v.crew,p_driver:v.driver,p_phone:v.phone,p_thuraya:v.thuraya,p_plate:v.plate,p_passengers:v.passengers,p_location:v.location,p_swo:v.swo,p_supervisor:v.supervisor,p_door:v.door_no,p_expected:exp.toISOString()});
-  store.set('jm_token',r.token);
-  trip={...v,crew:v.crew.toUpperCase(),plate:v.plate.toUpperCase(),swo:v.swo.toUpperCase(),door_no:v.door_no.toUpperCase(),expected_out:exp.toISOString(),check_in:r.check_in,check_out:null};
+  const r=await send('check_in',{p_crew:v.crew,p_driver:v.driver,p_phone:v.phone,p_thuraya:v.thuraya,p_plate:v.plate,p_passengers:v.passengers,p_location:v.location,p_swo:v.swo,p_supervisor:v.supervisor,p_door:v.door_no,p_expected:exp.toISOString(),p_lat:loc&&loc.lat,p_lng:loc&&loc.lng,p_acc:loc&&loc.acc});
   showTrip();
+  if(!loc)$('outErr').textContent=t('m_noloc');
  }catch(x){
-  $('inErr').textContent=/OPEN_TRIP_EXISTS/.test(x.message)?'This vehicle is already checked in. Check out first, or call the admin if that trip was opened on another phone.':/BAD_EXPECTED/.test(x.message)?'Expected Check-out must be later than now.':'Could not check in. Check your signal and try again. ('+x.message+')';
+  trip=null;store.del('jm_trip');
+  $('inErr').textContent=/OPEN_TRIP_EXISTS/.test(x.message)?t('m_dup'):/BAD_EXPECTED/.test(x.message)?t('m_exp'):t('m_fail',{e:x.message});
  }
  $('inBtn').disabled=false;
 });
 
-$('outBtn').onclick=()=>{$('confirmTxt').textContent=(trip.plate||'')+' · '+(trip.driver||'');$('confirm').showModal()};
-$('no').onclick=()=>$('confirm').close();
-$('yes').onclick=async()=>{
- $('confirm').close();$('outBtn').disabled=true;
- try{const r=await rpc('check_out',{p_token:store.get('jm_token')});trip.check_out=r.check_out||new Date().toISOString();store.del('jm_token');store.del('jm_trip');showTrip()}
- catch(x){$('outErr').textContent='Could not check out. Check your signal and try again. ('+x.message+')'}
- $('outBtn').disabled=false;
+$('okBtn').onclick=async()=>{
+ $('okBtn').disabled=true;$('outErr').textContent='';
+ const now=new Date().toISOString();
+ try{const r=await send('status_ok',{p_token:'@token'});if(r==='queued'){trip.last_ok_at=now;showTrip()}
+  $('dueLine').textContent=t('ok_sent',{t:clock(now)});}
+ catch(x){serverRefused('status_ok',x)}
+ $('okBtn').disabled=false;
 };
+
+let dlgAction=null;
+function ask(title,txt,yes,cls,fn){$('dlgT').textContent=title;$('dlgTxt').textContent=txt;$('dlgYes').textContent=yes;$('dlgYes').className=cls;dlgAction=fn;$('dlg').showModal()}
+$('dlgNo').onclick=()=>$('dlg').close();
+$('dlgYes').onclick=()=>{$('dlg').close();const f=dlgAction;dlgAction=null;f&&f()};
+
+$('helpBtn').onclick=()=>ask(t('help_title'),t('help_txt',{n:SCC}),t('help_yes'),'danger',async()=>{
+ $('helpBtn').disabled=true;$('outErr').textContent='';
+ const now=new Date().toISOString();trip.help_at=now;trip.help_ack_at=null;showTrip();
+ const loc=await getLoc(6000);
+ try{await send('need_help',{p_token:'@token',p_lat:loc&&loc.lat,p_lng:loc&&loc.lng,p_acc:loc&&loc.acc});if(!loc)$('outErr').textContent=t('m_noloc')}
+ catch(x){serverRefused('need_help',x)}
+ $('helpBtn').disabled=false;
+});
+
+$('outBtn').onclick=()=>ask(t('out_title'),(trip.plate||'')+' · '+(trip.driver||''),t('out_yes'),'out',async()=>{
+ $('outBtn').disabled=true;$('outErr').textContent='';
+ const loc=await getLoc();
+ try{const r=await send('check_out',{p_token:'@token',p_lat:loc&&loc.lat,p_lng:loc&&loc.lng,p_acc:loc&&loc.acc});
+  if(r==='queued'){trip.check_out=new Date().toISOString();showTrip()}}
+ catch(x){serverRefused('check_out',x)}
+ $('outBtn').disabled=false;
+});
 document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{$('expected').value=toLocalInput(Date.now()+b.dataset.h*3600000)});
-$('newBtn').onclick=()=>{trip=null;clearInterval(timer);showForm()};
+$('newBtn').onclick=()=>{trip=null;clearInterval(timer);store.del('jm_trip');showForm()};
+
+// Keep the open trip fresh (e.g. the Control Center acknowledged a help request)
+setInterval(async()=>{
+ const tok=store.get('jm_token');if(!tok||!trip||trip.check_out||queue.length||document.hidden)return;
+ try{const s=await rpc('get_my_trip',{p_token:tok});if(s){Object.assign(trip,s,{pending:false});showTrip()}}catch(e){}
+},60000);
 
 async function init(){
+ applyLang();
  if(!C.url||/YOUR-PROJECT/.test(C.url)){$('loadView').innerHTML='<p class="err">Setup not finished: add the Supabase URL and key in config.js.</p>';return}
+ const saved=store.get('jm_trip');
+ if(queue.length&&saved){trip=saved;showTrip();flush();return}   // presses waiting for signal
  const tok=store.get('jm_token');
- if(!tok){showForm();return}
- $('loadView').innerHTML='<p>Loading\u2026</p>';show('loadView');
+ if(!tok){store.del('jm_trip');showForm();return}
+ $('loadView').replaceChildren(Object.assign(document.createElement('p'),{textContent:t('loading')}));show('loadView');
  try{
-  const t=await rpc('get_my_trip',{p_token:tok});
-  if(t&&!t.check_out){trip=t;showTrip()}
-  else{store.del('jm_token');if(t){trip=t;showTrip()}else{store.del('jm_trip');showForm()}}
+  const s=await rpc('get_my_trip',{p_token:tok});
+  if(s&&!s.check_out){trip=s;showTrip()}
+  else{store.del('jm_token');if(s){trip=s;showTrip()}else{store.del('jm_trip');showForm()}}
  }catch(x){
-  const saved=store.get('jm_trip');
-  if(saved&&saved.check_in){
-   trip=saved;showTrip();
-   $('outErr').textContent='Weak signal: showing the trip saved on this phone. Check Out will work when the signal is back.';
-  }else{
-   const p=document.createElement('p');p.className='err';p.textContent='Could not reach the server ('+x.message+'). Check your signal.';
-   const b=document.createElement('button');b.className='pri';b.textContent='Try again';b.onclick=init;
+  if(saved&&saved.check_in){trip=saved;showTrip();$('outErr').textContent=t('m_weak')}
+  else{
+   const p=document.createElement('p');p.className='err';p.textContent=t('m_net',{e:x.message});
+   const b=document.createElement('button');b.className='pri';b.textContent=t('retry');b.onclick=init;
    const w=document.createElement('div');w.className='stack';w.append(p,b);$('loadView').replaceChildren(w);
   }
  }
