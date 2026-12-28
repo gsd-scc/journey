@@ -255,7 +255,9 @@ async function send(fn,args,local){
  // Try now; on no signal keep it in the queue (with the time it was pressed).
  const it={fn,args:{...args,p_at:new Date().toISOString()},local};
  if(queue.length){queue.push(it);saveQ();flush();return 'queued'}
- try{const r=await rpc(fn,it.args);applyResult(fn,r,it);return 'sent'}
+ const a={...it.args};
+ if(a.p_token==='@token'){const tok=store.get('jm_token');if(!tok){queue.push(it);saveQ();return 'queued'}a.p_token=tok}
+ try{const r=await rpc(fn,a);applyResult(fn,r,it);return 'sent'}
  catch(x){if(x instanceof NetErr){queue.push(it);saveQ();return 'queued'}throw x}
 }
 function applyResult(fn,r,it){
