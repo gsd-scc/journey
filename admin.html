@@ -3,124 +3,148 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#c8371e">
+<meta name="theme-color" content="#0033a0">
 <meta name="robots" content="noindex">
-<title>Journey Admin</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<title>Journey Management · Admin</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" referrerpolicy="no-referrer">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#111,#f1eee9);--mute:light-dark(#5d5853,#a8a29b);--line:light-dark(#d4cfc8,#3a3531);--acc:#c8371e;--ok:light-dark(#1d6b3a,#6fcf8f)}
+:root{--blue:#00a3e0;--dblue:#0033a0;--green:#84bd00;--dgreen:#00843d;--red:#c62828;--amber:#b45309;
+ --bg:#f3f5f8;--panel:#fff;--ink:#0b1b33;--mute:#5a6678;--line:#d5dbe4;--field:#f8fafc}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
-header{background:var(--acc);color:#fff}
-header .in{max-width:1400px;margin:0 auto;padding:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
-h1{margin:0;font-size:clamp(24px,5vw,36px);line-height:1.05}
-.stats{display:flex;gap:22px;flex-wrap:wrap}
-.stats b{display:block;font-size:30px;line-height:1}.stats span{font-size:13px;opacity:.9}
-main{max-width:1400px;margin:0 auto;padding:16px;display:grid;gap:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+header{background:var(--dblue);color:#fff}
+header .in{max-width:1500px;margin:0 auto;padding:14px 16px;display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:space-between}
+.unit{font-size:12px;font-weight:700;letter-spacing:.08em;color:#9fdcf5}
+h1{margin:2px 0 0;font-size:clamp(22px,4.5vw,32px);line-height:1.1}
+.stripe{height:5px;background:linear-gradient(90deg,var(--blue),var(--green))}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:#ffffff14;border:1px solid #ffffff2e;border-radius:12px;padding:8px 14px;min-width:104px}
+.stat b{display:block;font-size:28px;line-height:1.1}.stat span{font-size:12px;color:#d6e4f7}
+.stat.red{background:var(--red);border-color:var(--red)}.stat.amber{background:var(--amber);border-color:var(--amber)}
+main{max-width:1500px;margin:0 auto;padding:16px;display:grid;gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
-input,select,button{font:inherit;font-size:16px;color:var(--ink);min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px}
+input,select,button{font:inherit;font-size:15px;color:var(--ink);min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:0 12px}
 button{background:var(--panel);font-weight:700;cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.pri{background:var(--dblue);border-color:var(--dblue);color:#fff}
+.danger{background:var(--red);border-color:var(--red);color:#fff}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
 .tools label{display:grid;gap:2px;font-size:12px;color:var(--mute);font-weight:600}
 .tools .grow{flex:1 1 200px}.tools .grow input{width:100%}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{border:0;border-radius:0;min-height:42px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button{border:0;border-radius:0;min-height:40px;background:var(--panel)}.seg button[aria-pressed=true]{background:var(--dblue);color:#fff}
+.alerts{display:grid;gap:8px}
+.alert{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-radius:12px;padding:12px 14px;font-weight:600}
+.alert.help{background:var(--red);color:#fff;animation:flash 1.2s step-end infinite}
+.alert.nook{background:#fff6e5;color:#7a4300;border:1px solid #f2d39a}
+.alert.sound{background:#e6f6fc;color:var(--dblue);border:1px solid #a9def3}
+.alert .grow{flex:1 1 260px}
+.alert a{color:inherit}
+.alert button{min-height:38px}
+@keyframes flash{50%{background:#8e1c1c}}
+#map{height:420px;border-radius:12px;border:1px solid var(--line);background:#e9eef4}
+.maphead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline-end:5px;vertical-align:-1px}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap;cursor:pointer}
+th{font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap}
 td.pax{white-space:pre-line;max-width:220px}
 .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;white-space:nowrap}
-.pill.in{background:var(--acc);color:#fff}.pill.out{color:var(--ok);border:1px solid currentColor}.pill.late{background:var(--ink);color:var(--bg)}
-tr.late td{background:color-mix(in srgb,var(--acc) 12%,transparent)}
-td button{min-height:34px;font-size:13px;padding:0 10px}
+.pill.in{background:var(--blue);color:#fff}.pill.out{color:var(--dgreen);border:1px solid currentColor}
+.pill.late{background:var(--amber);color:#fff}.pill.nook{background:#fff6e5;color:#7a4300;border:1px solid #f2d39a}.pill.help{background:var(--red);color:#fff}.pill.ack{background:#fdecec;color:#8e1c1c}
+tr.help td{background:#fdecec}tr.late td,tr.nook td{background:#fff8ec}
+td button{min-height:32px;font-size:13px;padding:0 10px}
+.locs a{display:inline-block;margin-inline-end:8px;font-weight:600;color:var(--dblue)}
 .muted{color:var(--mute);font-size:13px}
 .empty{color:var(--mute);text-align:center;padding:30px 0}
-.err{color:var(--acc);font-weight:600;min-height:1.2em;margin:0}
-#login{max-width:380px;margin:40px auto;display:grid;gap:12px}
-#login input{width:100%}
+.err{color:var(--red);font-weight:600;min-height:1.2em;margin:0}
+.auth{max-width:380px;margin:40px auto;display:grid;gap:12px}
+.auth input{width:100%}
+.link{border:0;background:none;color:var(--mute);font-weight:600}
 [hidden]{display:none!important}
-@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;padding-left:7.5em;display:flow-root}.stack td::before{content:attr(data-l);float:left;width:7em;margin-left:-7.5em;color:var(--mute);font-size:12px}.stack td:empty{display:none}td.pax{max-width:none}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:760px){.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;padding-left:8em;display:flow-root}.stack td:before{content:attr(data-l);float:left;margin-left:-8em;width:7.5em;color:var(--mute);font-size:13px}#map{height:320px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header><div class="in">
- <h1 id="appTitle">Journey Admin</h1>
+ <div><div class="unit">GSD-SCC</div><h1 id="appTitle">Journey Management · Admin</h1></div>
  <div class="stats" id="stats" hidden>
-  <div><b id="sIn">–</b><span>In field now</span></div>
-  <div><b id="sLate">–</b><span>Overdue</span></div>
-  <div><b id="sToday">–</b><span>Trips today</span></div>
+  <div class="stat" id="stHelp"><b id="sHelp">–</b><span>Need help</span></div>
+  <div class="stat" id="stNoOk"><b id="sNoOk">–</b><span>No "I'm OK" for 2 h</span></div>
+  <div class="stat" id="stLate"><b id="sLate">–</b><span>Overdue return</span></div>
+  <div class="stat"><b id="sIn">–</b><span>In field now</span></div>
+  <div class="stat"><b id="sToday">–</b><span>Trips today</span></div>
  </div>
 </div></header>
+<div class="stripe"></div>
 
-<form id="login" class="card" hidden>
+<form id="login" class="card auth" hidden>
  <h2 style="margin:0">Admin sign in</h2>
  <input id="email" type="email" autocomplete="username" placeholder="Email">
  <input id="pass" type="password" autocomplete="current-password" placeholder="Password">
  <p class="err" id="loginErr" role="alert"></p>
  <button class="pri" type="submit">Sign in</button>
- <button type="button" id="forgot" style="border:0;background:none;color:var(--mute);font-weight:600">Forgot password?</button>
+ <button type="button" id="forgot" class="link">Forgot password?</button>
 </form>
 
-<form id="setpw" class="card" hidden style="max-width:380px;margin:40px auto;display:grid;gap:12px">
+<form id="setpw" class="card auth" hidden>
  <h2 style="margin:0">Set your admin password</h2>
- <input id="pw1" type="password" autocomplete="new-password" placeholder="New password (8+ characters)" style="width:100%">
- <input id="pw2" type="password" autocomplete="new-password" placeholder="Repeat password" style="width:100%">
+ <input id="pw1" type="password" autocomplete="new-password" placeholder="New password (8+ characters)">
+ <input id="pw2" type="password" autocomplete="new-password" placeholder="Repeat password">
  <p class="err" id="pwErr" role="alert"></p>
  <button class="pri" type="submit">Save password</button>
 </form>
 
-<form id="mfa" class="card" hidden style="max-width:380px;margin:40px auto;display:grid;gap:12px">
- <h2 style="margin:0">Two-step verification</h2>
- <div id="mfaEnroll" hidden style="display:grid;gap:10px">
-  <p style="margin:0">Scan this code with Google Authenticator or Microsoft Authenticator on your phone, then type the 6-digit code it shows.</p>
-  <img id="qr" alt="Authenticator QR code" style="width:200px;height:200px;background:#fff;padding:8px;border-radius:10px;justify-self:center">
-  <p class="muted" style="margin:0">Can't scan? Enter this key in the app: <code id="secret" style="overflow-wrap:anywhere"></code></p>
- </div>
- <p id="mfaAsk" style="margin:0">Enter the 6-digit code from your authenticator app.</p>
- <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" style="width:100%;font-size:22px;letter-spacing:6px;text-align:center">
- <p class="err" id="mfaErr" role="alert"></p>
- <button class="pri" type="submit" id="mfaBtn">Verify</button>
- <button type="button" id="mfaCancel" style="border:0;background:none;color:var(--mute);font-weight:600">Cancel</button>
-</form>
-
 <main id="app" hidden>
+ <section class="alerts" id="alerts" aria-live="assertive"></section>
  <section class="card tools">
   <div class="seg" role="group" aria-label="Show"><button type="button" data-v="in" aria-pressed="true">In field</button><button type="button" data-v="all" aria-pressed="false">All trips</button></div>
   <label>From<input type="date" id="from"></label>
   <label>To<input type="date" id="to"></label>
   <label class="grow">Search<input id="q" type="search" placeholder="Crew, plate, door, name, SWO, site, supervisor…"></label>
   <label title="Used only for trips without an Expected Check-out">Alert after (h)<input id="alertH" type="number" min="1" max="72" style="width:90px"></label>
+  <button type="button" id="mapBtn" aria-pressed="true">Hide map</button>
   <button type="button" id="csv">Export CSV</button>
   <button type="button" id="logout">Sign out</button>
+ </section>
+ <section class="card" id="mapCard">
+  <div class="maphead"><b>Last known location · vehicles in the field</b>
+   <div class="legend"><span><i class="dot" style="background:#c62828"></i>Need help</span><span><i class="dot" style="background:#b45309"></i>No "I'm OK" / overdue</span><span><i class="dot" style="background:#00a3e0"></i>In field</span></div></div>
+  <div id="map"></div>
+  <p class="muted" id="mapNote" style="margin:8px 0 0">Location is recorded only at Check In, Need Help and Check Out.</p>
  </section>
  <p class="muted" id="upd"></p>
  <section class="card" id="list"><p class="empty">Loading…</p></section>
 </main>
 
 <script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
 {
 const C=window.JM_CONFIG||{};
 const $=id=>document.getElementById(id);
 const BASE=(C.url||'').replace(/\/$/,'');
+const OK_EVERY=2*3600000, OK_GRACE=10*60000, REFRESH=15000;
 const ss={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=t=>t?new Date(t).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+const clock=t=>t?new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'';
 const dur=ms=>{const m=Math.max(0,Math.floor(ms/60000));return m>=60?Math.floor(m/60)+'h '+(m%60)+'m':m+'m'};
-if(C.title){$('appTitle').textContent=C.title+' · Admin';document.title=C.title+' Admin'}
+const num=v=>typeof v==='number'&&isFinite(v);
+const gmap=(lat,lng)=>'https://www.google.com/maps?q='+lat.toFixed(6)+','+lng.toFixed(6);
+const telHref=v=>'tel:'+String(v||'').replace(/[^\d+]/g,'');
 
 let sess=ss.get('jm_admin'),rows=[],view='in',timer=null;
 $('from').value=ymd(new Date());$('to').value=ymd(new Date());
 $('alertH').value=ls.get('jm_alertH')||'12';
 
+// ---------- sign in ----------
 async function auth(body,grant){
  const r=await fetch(BASE+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));
@@ -135,90 +159,129 @@ async function api(path,opt={},retry=true){
  if(!r.ok)throw new Error((j&&j.message)||('Error '+r.status));
  return j;
 }
-
-function jwtAal(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aal}catch(e){return null}}
-async function gt(path,method,body){
- const r=await fetch(BASE+'/auth/v1'+path,{method,headers:{apikey:C.key,Authorization:'Bearer '+sess.access,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
- const j=await r.json().catch(()=>({}));
- if(!r.ok)throw new Error(j.msg||j.message||j.error_description||('Error '+r.status));
- return j;
-}
-let mfaFactor=null;
-async function afterPassword(){
- const u=await gt('/user','GET');
- const fs=(u.factors||[]).filter(f=>f.factor_type==='totp');
- const ok=fs.find(f=>f.status==='verified');
- for(const f of fs.filter(f=>f.status!=='verified')){try{await gt('/factors/'+f.id,'DELETE')}catch(e){}}
- if(ok){mfaFactor=ok.id;showMfa(false)}
- else{const e=await gt('/factors','POST',{factor_type:'totp',friendly_name:'Authenticator '+new Date().toISOString().slice(0,16)});mfaFactor=e.id;showMfa(true,e.totp)}
-}
-function showMfa(enroll,totp){
- $('login').hidden=true;$('mfa').hidden=false;$('mfaEnroll').hidden=!enroll;$('mfaErr').textContent='';$('code').value='';
- $('mfaAsk').textContent=enroll?'Then confirm with the 6-digit code:':'Enter the 6-digit code from your authenticator app.';
- if(enroll){let q=totp.qr_code||'';const i=q.indexOf('<svg');if(i>=0)q='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(q.slice(i));else if(/^data:image\/svg\+xml;utf-?8,%3Csvg/i.test(q)){}else if(q&&!q.startsWith('data:')&&!q.startsWith('http'))q='data:image/svg+xml;base64,'+q;$('qr').src=q;$('secret').textContent=totp.secret||'';if(totp.uri)drawQr(totp.uri)}
- $('code').focus();
-}
-function drawQr(uri){
- const go=()=>{try{const g=qrcode(0,'M');g.addData(uri);g.make();$('qr').src=g.createDataURL(5,8)}catch(e){}};
- if(window.qrcode)return go();
- const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';sc.onload=go;document.head.append(sc);
-}
-$('mfa').addEventListener('submit',async e=>{
- e.preventDefault();const code=$('code').value.replace(/\D/g,'');
- if(code.length!==6){$('mfaErr').textContent='Type the 6 digits shown in the app.';return}
- $('mfaBtn').disabled=true;$('mfaErr').textContent='';
- try{
-  const ch=await gt('/factors/'+mfaFactor+'/challenge','POST',{});
-  const v=await gt('/factors/'+mfaFactor+'/verify','POST',{challenge_id:ch.id,code});
-  sess={access:v.access_token,refresh:v.refresh_token,exp:Date.now()+((v.expires_in||3600)-60)*1000};ss.set('jm_admin',sess);
-  const ok=await api('/rest/v1/rpc/is_admin',{method:'POST',body:'{}'});
-  if(!ok){logout();$('loginErr').textContent='This account is not on the admin list.';return}
-  $('mfa').hidden=true;start();
- }catch(x){$('mfaErr').textContent=/invalid|code|expired/i.test(x.message)?'Wrong or expired code. Wait for a new code and try again.':x.message}
- $('mfaBtn').disabled=false;
-});
-$('mfaCancel').onclick=()=>logout();
-
-function logout(){ss.del('jm_admin');sess=null;clearInterval(timer);$('app').hidden=true;$('stats').hidden=true;$('mfa').hidden=true;$('login').hidden=false}
+const myEmail=()=>{try{return JSON.parse(atob(sess.access.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email||'admin'}catch(e){return 'admin'}};
+function logout(){ss.del('jm_admin');sess=null;clearInterval(timer);stopAlarm();$('app').hidden=true;$('stats').hidden=true;$('login').hidden=false}
 $('logout').onclick=logout;
-
 $('login').addEventListener('submit',async e=>{
  e.preventDefault();$('loginErr').textContent='';
- try{
-  await auth({email:$('email').value.trim(),password:$('pass').value},'password');
-  $('pass').value='';start();
- }catch(x){$('loginErr').textContent=x.message}
+ try{await auth({email:$('email').value.trim(),password:$('pass').value},'password');$('pass').value='';start()}
+ catch(x){$('loginErr').textContent=x.message}
 });
 
+// ---------- status of each trip ----------
+const lastSign=r=>Math.max(+new Date(r.check_in),r.last_ok_at?+new Date(r.last_ok_at):0,r.help_at?+new Date(r.help_at):0);
+function state(r,now){
+ if(r.check_out)return 'out';
+ if(r.help_at&&!r.help_ack_at)return 'help';
+ if(now-lastSign(r)>OK_EVERY+OK_GRACE)return 'nook';
+ const lim=(Number($('alertH').value)||12)*3600000;
+ if(r.expected_out?now>new Date(r.expected_out):now-new Date(r.check_in)>lim)return 'late';
+ return 'in';
+}
+const RANK={help:0,nook:1,late:2,in:3,out:4};
+const PILL={help:'<span class="pill help">Need help</span>',nook:'<span class="pill nook">No "I\'m OK"</span>',late:'<span class="pill late">Overdue</span>',in:'<span class="pill in">In field</span>',out:'<span class="pill out">Returned</span>'};
+
+// ---------- load + render ----------
 async function load(){
  const f=new Date($('from').value+'T00:00:00'),t=new Date($('to').value+'T00:00:00');t.setDate(t.getDate()+1);
- const q='/rest/v1/trips?select=id,crew,driver,phone,thuraya,plate,door_no,passengers,location,swo,supervisor,expected_out,check_in,check_out,closed_by'
+ const q='/rest/v1/trips?select=id,crew,driver,phone,thuraya,plate,door_no,passengers,location,swo,supervisor,expected_out,check_in,check_out,closed_by,in_lat,in_lng,in_acc,out_lat,out_lng,out_acc,last_ok_at,help_at,help_lat,help_lng,help_acc,help_ack_at,help_ack_by'
   +'&or=(check_out.is.null,and(check_in.gte.'+encodeURIComponent(f.toISOString())+',check_in.lt.'+encodeURIComponent(t.toISOString())+'))'
   +'&order=check_in.desc&limit=3000';
- try{rows=await api(q)||[];$('upd').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' · refreshes every 30 s';render()}
+ try{rows=await api(q)||[];$('upd').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · refreshes every 15 s';render();alertCheck()}
  catch(x){$('upd').textContent='Could not load: '+x.message}
 }
 
+function locLinks(r){
+ const a=[];
+ if(num(r.in_lat)&&num(r.in_lng))a.push('<a target="_blank" rel="noopener" href="'+gmap(r.in_lat,r.in_lng)+'">In</a>');
+ if(num(r.help_lat)&&num(r.help_lng))a.push('<a target="_blank" rel="noopener" href="'+gmap(r.help_lat,r.help_lng)+'" style="color:var(--red)">SOS</a>');
+ if(num(r.out_lat)&&num(r.out_lng))a.push('<a target="_blank" rel="noopener" href="'+gmap(r.out_lat,r.out_lng)+'">Out</a>');
+ return a.length?'<span class="locs">'+a.join('')+'</span>':'<span class="muted">—</span>';
+}
+
 function render(){
- const now=Date.now(),lim=(Number($('alertH').value)||12)*3600000,today=ymd(new Date());
- const isLate=r=>!r.check_out&&(r.expected_out?now>new Date(r.expected_out):now-new Date(r.check_in)>lim);
- const open=rows.filter(r=>!r.check_out);
- $('sIn').textContent=open.length;$('sLate').textContent=open.filter(isLate).length;
+ const now=Date.now(),today=ymd(new Date());
+ const open=rows.filter(r=>!r.check_out),st=r=>state(r,now);
+ const nHelp=open.filter(r=>st(r)==='help').length,nNo=open.filter(r=>st(r)==='nook').length,nLate=open.filter(r=>st(r)==='late').length;
+ $('sHelp').textContent=nHelp;$('sNoOk').textContent=nNo;$('sLate').textContent=nLate;$('sIn').textContent=open.length;
+ $('stHelp').className='stat'+(nHelp?' red':'');$('stNoOk').className='stat'+(nNo?' amber':'');$('stLate').className='stat'+(nLate?' amber':'');
  $('sToday').textContent=rows.filter(r=>ymd(new Date(r.check_in))===today).length;
  const q=$('q').value.trim().toLowerCase();
  const list=rows.filter(r=>(view==='all'||!r.check_out)&&(!q||['crew','driver','phone','thuraya','plate','door_no','passengers','location','swo','supervisor'].some(k=>String(r[k]??'').toLowerCase().includes(q))))
-  .sort((a,b)=>(isLate(b)-isLate(a))||(!a.check_out-!b.check_out?(!b.check_out-!a.check_out):0)||(new Date(b.check_in)-new Date(a.check_in)));
+  .sort((a,b)=>(RANK[st(a)]-RANK[st(b)])||(new Date(b.check_in)-new Date(a.check_in)));
+ drawMap(open,now);
  if(!list.length){$('list').innerHTML='<p class="empty">'+(view==='in'?'No vehicles in the field right now.':'No trips in this period.')+'</p>';return}
- const H=['Status','Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Check out','Duration',''];
+ const H=['Status','Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Last "I\'m OK"','Check out','Duration','Map',''];
  $('list').innerHTML='<div class="scroll"><table class="stack"><thead><tr>'+H.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+list.map(r=>{
-  const late=isLate(r),d=(r.check_out?new Date(r.check_out):now)-new Date(r.check_in);
-  const st=r.check_out?'<span class="pill out">Returned</span>':late?'<span class="pill late">Overdue</span>':'<span class="pill in">In field</span>';
-  const c=[st,esc(r.crew),esc(r.plate),esc(r.door_no),esc(r.driver),'<a href="tel:'+esc(r.phone)+'">'+esc(r.phone)+'</a>',r.thuraya?'<a href="tel:'+esc(r.thuraya)+'">'+esc(r.thuraya)+'</a>':'',esc(r.location),esc(r.swo),esc(r.supervisor),esc(r.passengers),fmt(r.check_in),fmt(r.expected_out),r.check_out?fmt(r.check_out)+(r.closed_by==='admin'?' <span class="muted">(admin)</span>':''):'',dur(d),r.check_out?'':'<button data-id="'+esc(r.id)+'">Check out</button>'];
-  return '<tr class="'+(late?'late':'')+'">'+c.map((v,i)=>'<td data-l="'+H[i]+'"'+(i===10?' class="pax"':'')+'>'+v+'</td>').join('')+'</tr>'}).join('')+'</tbody></table></div>';
+  const s=st(r),d=(r.check_out?new Date(r.check_out):now)-new Date(r.check_in);
+  let pill=PILL[s];
+  if(r.help_at&&r.help_ack_at)pill+=' <span class="pill ack" title="Acknowledged by '+esc(r.help_ack_by)+'">SOS '+clock(r.help_at)+' ✓</span>';
+  const ok=r.check_out?'':(r.last_ok_at?clock(r.last_ok_at):'<span class="muted">none yet</span>')+' <span class="muted">('+dur(now-lastSign(r))+' ago)</span>';
+  const act=r.check_out?'':(s==='help'?'<button class="danger" data-ack="'+esc(r.id)+'">Acknowledge</button> ':'')+'<button data-id="'+esc(r.id)+'">Check out</button>';
+  const c=[pill,esc(r.crew),esc(r.plate),esc(r.door_no),esc(r.driver),'<a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>',r.thuraya?'<a href="'+esc(telHref(r.thuraya))+'">'+esc(r.thuraya)+'</a>':'',esc(r.location),esc(r.swo),esc(r.supervisor),esc(r.passengers),fmt(r.check_in),fmt(r.expected_out),ok,r.check_out?fmt(r.check_out)+(r.closed_by==='admin'?' <span class="muted">(admin)</span>':''):'',dur(d),locLinks(r),act];
+  return '<tr class="'+(s==='help'||s==='nook'||s==='late'?s:'')+'">'+c.map((v,i)=>'<td data-l="'+esc(H[i])+'"'+(i===10?' class="pax"':'')+'>'+v+'</td>').join('')+'</tr>'}).join('')+'</tbody></table></div>';
 }
 
-$('list').addEventListener('click',async e=>{
- const b=e.target.closest('button[data-id]');if(!b)return;
+// ---------- map ----------
+let map=null,layer=null,fitted=false;
+function drawMap(open,now){
+ if($('mapCard').hidden)return;
+ if(!window.L){$('map').innerHTML='<p class="empty">Map could not load on this network. Use the In / SOS / Out links in the table.</p>';return}
+ if(!map){map=L.map('map',{scrollWheelZoom:false}).setView([25.3,49.5],7);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+  layer=L.layerGroup().addTo(map)}
+ layer.clearLayers();const pts=[];
+ for(const r of open){
+  const s=state(r,now),useHelp=r.help_at&&num(r.help_lat)&&num(r.help_lng);
+  const lat=useHelp?r.help_lat:r.in_lat,lng=useHelp?r.help_lng:r.in_lng;
+  if(!num(lat)||!num(lng))continue;
+  const col=s==='help'?'#c62828':(s==='nook'||s==='late')?'#b45309':'#00a3e0';
+  const m=L.circleMarker([lat,lng],{radius:s==='help'?11:8,color:'#fff',weight:2,fillColor:col,fillOpacity:1}).addTo(layer);
+  m.bindPopup('<b>'+esc(r.plate)+'</b> · '+esc(r.crew)+'<br>'+esc(r.driver)+' · <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a><br>'+(useHelp?'SOS at '+clock(r.help_at):'Check In at '+clock(r.check_in))+'<br><a target="_blank" rel="noopener" href="'+gmap(lat,lng)+'">Open in Google Maps</a>');
+  pts.push([lat,lng]);
+ }
+ if(pts.length&&!fitted){map.fitBounds(pts,{padding:[30,30],maxZoom:12});fitted=true}
+ setTimeout(()=>map.invalidateSize(),50);
+}
+$('mapBtn').onclick=()=>{const hide=!$('mapCard').hidden;$('mapCard').hidden=hide;$('mapBtn').textContent=hide?'Show map':'Hide map';ls.set('jm_map',hide?'0':'1');if(!hide)render()};
+if(ls.get('jm_map')==='0'){$('mapCard').hidden=true;$('mapBtn').textContent='Show map'}
+
+// ---------- alerts: banner + sound + desktop notification ----------
+let actx=null,alarmTimer=null,seen=new Set(ss.get('jm_seen')||[]),soundOn=false;
+function beep(){try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=880;g.gain.value=.18;o.connect(g);g.connect(actx.destination);o.start();
+ o.frequency.setValueAtTime(660,actx.currentTime+.25);o.stop(actx.currentTime+.5)}catch(e){}}
+function startAlarm(){if(alarmTimer)return;beep();alarmTimer=setInterval(beep,2500)}
+function stopAlarm(){clearInterval(alarmTimer);alarmTimer=null}
+function enableSound(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();soundOn=true;beep()}catch(e){}
+ try{if('Notification'in window&&Notification.permission==='default')Notification.requestPermission().then(()=>alertCheck())}catch(e){}
+ alertCheck()}
+function notify(title,body){try{if('Notification'in window&&Notification.permission==='granted')new Notification(title,{body,requireInteraction:true})}catch(e){}}
+function alertCheck(){
+ const now=Date.now(),open=rows.filter(r=>!r.check_out);
+ const help=open.filter(r=>state(r,now)==='help'),noOk=open.filter(r=>state(r,now)==='nook');
+ // notify once per event
+ for(const r of help){const k='h'+r.id+r.help_at;if(!seen.has(k)){seen.add(k);notify('NEED HELP: '+r.plate+' · '+r.crew,r.driver+' · '+r.phone+' · '+clock(r.help_at))}}
+ for(const r of noOk){const k='o'+r.id+lastSign(r);if(!seen.has(k)){seen.add(k);notify('No "I\'m OK": '+r.plate+' · '+r.crew,'Last sign '+dur(now-lastSign(r))+' ago · '+r.phone)}}
+ ss.set('jm_seen',[...seen].slice(-500));
+ if(help.length&&soundOn)startAlarm();else stopAlarm();
+ document.title=help.length?'⚠ NEED HELP ('+help.length+') · Journey Admin':noOk.length?'('+noOk.length+') No "I\'m OK" · Journey Admin':'Journey Management · Admin';
+ const box=[];
+ if(!soundOn)box.push('<div class="alert sound"><span class="grow">Turn on sound and pop-up alerts for help requests and missed "I\'m OK" checks on this computer.</span><button class="pri" id="soundBtn">Turn on alerts</button></div>');
+ for(const r of help)box.push('<div class="alert help"><span class="grow">NEED HELP — '+esc(r.plate)+' · '+esc(r.crew)+' · '+esc(r.driver)+' · <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>'+(r.thuraya?' · Thuraya <a href="'+esc(telHref(r.thuraya))+'">'+esc(r.thuraya)+'</a>':'')+' · since '+clock(r.help_at)+(num(r.help_lat)?' · <a target="_blank" rel="noopener" href="'+gmap(r.help_lat,r.help_lng)+'">location</a>':' · no location')+'</span><button data-ack="'+esc(r.id)+'">Acknowledge</button></div>');
+ if(noOk.length)box.push('<div class="alert nook"><span class="grow">No "I\'m OK" for over 2 hours: '+noOk.map(r=>esc(r.plate)+' ('+esc(r.crew)+', <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>)').join(' · ')+'</span></div>');
+ $('alerts').innerHTML=box.join('');
+ const sb=$('soundBtn');if(sb)sb.onclick=enableSound;
+}
+
+// ---------- actions ----------
+async function ack(id){
+ await api('/rest/v1/trips?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({help_ack_at:new Date().toISOString(),help_ack_by:myEmail()})});
+ load();
+}
+document.addEventListener('click',async e=>{
+ const a=e.target.closest('button[data-ack]');
+ if(a){a.disabled=true;try{await ack(a.dataset.ack)}catch(x){alert('Could not acknowledge: '+x.message);a.disabled=false}return}
+ const b=e.target.closest('#list button[data-id]');if(!b)return;
  const r=rows.find(x=>x.id===b.dataset.id);if(!r)return;
  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirm?';b.classList.add('pri');setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Check out';b.classList.remove('pri')}},4000);return}
  b.disabled=true;
@@ -228,15 +291,17 @@ $('list').addEventListener('click',async e=>{
 
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
 $('q').oninput=render;
-$('alertH').onchange=()=>{ls.set('jm_alertH',$('alertH').value);render()};
+$('alertH').onchange=()=>{ls.set('jm_alertH',$('alertH').value);render();alertCheck()};
 $('from').onchange=load;$('to').onchange=load;
 
 $('csv').onclick=()=>{
- const H=['Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Check out','Duration (min)','Closed by'];
- const c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const H=['Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Last I am OK','Need help at','Help acknowledged','Check out','Duration (min)','Closed by','Check-in lat','Check-in lng','Help lat','Help lng','Check-out lat','Check-out lng'];
+ // Cells starting with = + - @ get a leading ' so Excel never runs them as formulas
+ const c=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
  const t=v=>v?new Date(v).toLocaleString('sv-SE').slice(0,16):'';
- const body=rows.slice().sort((a,b)=>new Date(a.check_in)-new Date(b.check_in)).map(r=>[r.crew,r.plate,r.door_no,r.driver,r.phone,r.thuraya,r.location,r.swo,r.supervisor,r.passengers,t(r.check_in),t(r.expected_out),t(r.check_out),r.check_out?Math.round((new Date(r.check_out)-new Date(r.check_in))/60000):'',r.closed_by].map(c).join(','));
- const blob=new Blob(['﻿'+[H.map(c).join(','),...body].join('\r\n')],{type:'text/csv'});
+ const g=v=>num(v)?v.toFixed(6):'';
+ const body=rows.slice().sort((a,b)=>new Date(a.check_in)-new Date(b.check_in)).map(r=>[r.crew,r.plate,r.door_no,r.driver,r.phone,r.thuraya,r.location,r.swo,r.supervisor,r.passengers,t(r.check_in),t(r.expected_out),t(r.last_ok_at),t(r.help_at),r.help_ack_at?t(r.help_ack_at)+' '+(r.help_ack_by||''):'',t(r.check_out),r.check_out?Math.round((new Date(r.check_out)-new Date(r.check_in))/60000):'',r.closed_by,g(r.in_lat),g(r.in_lng),g(r.help_lat),g(r.help_lng),g(r.out_lat),g(r.out_lng)].map(c).join(','));
+ const blob=new Blob(['\ufeff'+[H.map(c).join(','),...body].join('\r\n')],{type:'text/csv'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='trips_'+$('from').value+'_'+$('to').value+'.csv';document.body.append(a);a.click();a.remove();
 };
 
@@ -260,7 +325,7 @@ $('forgot').onclick=async()=>{
  $('loginErr').textContent='If this email is an admin, a reset link is on its way. Check your inbox.';
 };
 
-function start(){$('login').hidden=true;$('app').hidden=false;$('stats').hidden=false;load();clearInterval(timer);timer=setInterval(load,30000)}
+function start(){$('login').hidden=true;$('app').hidden=false;$('stats').hidden=false;load();clearInterval(timer);timer=setInterval(load,REFRESH)}
 
 if(!C.url||/YOUR-PROJECT/.test(C.url)){document.body.insertAdjacentHTML('beforeend','<p class="err" style="padding:16px">Setup not finished: add the Supabase URL and key in config.js.</p>')}
 else if(setTok){$('setpw').hidden=false}
