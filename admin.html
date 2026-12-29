@@ -73,7 +73,7 @@ td button{min-height:32px;font-size:13px;padding:0 10px}
 <header><div class="in">
  <div><div class="unit">Geomatics Services Division – Safety Control Center</div><h1 id="appTitle">Journey Management · Admin</h1></div>
  <div class="stats" id="stats" hidden>
-  <div class="stat" id="stHelp"><b id="sHelp">–</b><span>Need help</span></div>
+  <div class="stat" id="stHelp"><b id="sHelp">–</b><span>SOS</span></div>
   <div class="stat" id="stNoOk"><b id="sNoOk">–</b><span>No contact for 2 h</span></div>
   <div class="stat" id="stLate"><b id="sLate">–</b><span>Overdue return</span></div>
   <div class="stat"><b id="sIn">–</b><span>In field now</span></div>
@@ -113,9 +113,9 @@ td button{min-height:32px;font-size:13px;padding:0 10px}
  </section>
  <section class="card" id="mapCard">
   <div class="maphead"><b>Last known location · vehicles in the field</b>
-   <div class="legend"><span><i class="dot" style="background:#c62828"></i>Need help</span><span><i class="dot" style="background:#b45309"></i>No contact / overdue</span><span><i class="dot" style="background:#00a3e0"></i>In field</span></div></div>
+   <div class="legend"><span><i class="dot" style="background:#c62828"></i>SOS</span><span><i class="dot" style="background:#b45309"></i>No contact / overdue</span><span><i class="dot" style="background:#00a3e0"></i>In field</span></div></div>
   <div id="map"></div>
-  <p class="muted" id="mapNote" style="margin:8px 0 0">Location is recorded only at Check In, Need Help and Check Out.</p>
+  <p class="muted" id="mapNote" style="margin:8px 0 0">Location is recorded only at Check In, SOS and Check Out.</p>
  </section>
  <p class="muted" id="upd"></p>
  <section class="card" id="list"><p class="empty">Loading…</p></section>
@@ -129,7 +129,7 @@ const C=window.JM_CONFIG||{};
 const $=id=>document.getElementById(id);
 const BASE=(C.url||'').replace(/\/$/,'');
 const OK_EVERY=2*3600000, OK_GRACE=10*60000, REFRESH=15000;
-const BUILD='2026-12-29d';   // change on every release: open admin pages then load the new version by themselves
+const BUILD='2026-12-29e';   // change on every release: open admin pages then load the new version by themselves
 const ss={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const pad=n=>String(n).padStart(2,'0');
@@ -181,7 +181,7 @@ function state(r,now){
  return 'in';
 }
 const RANK={help:0,nook:1,late:2,in:3,out:4};
-const PILL={help:'<span class="pill help">Need help</span>',nook:'<span class="pill nook">No contact</span>',late:'<span class="pill late">Overdue</span>',in:'<span class="pill in">In field</span>',out:'<span class="pill out">Returned</span>'};
+const PILL={help:'<span class="pill help">SOS</span>',nook:'<span class="pill nook">No contact</span>',late:'<span class="pill late">Overdue</span>',in:'<span class="pill in">In field</span>',out:'<span class="pill out">Returned</span>'};
 
 // ---------- load + render ----------
 async function load(){
@@ -262,14 +262,14 @@ function alertCheck(){
  const now=Date.now(),open=rows.filter(r=>!r.check_out);
  const help=open.filter(r=>state(r,now)==='help'),noOk=open.filter(r=>state(r,now)==='nook');
  // notify once per event
- for(const r of help){const k='h'+r.id+r.help_at;if(!seen.has(k)){seen.add(k);notify('NEED HELP: Crew '+r.crew+' · '+r.plate,r.driver+' · '+r.phone+' · '+clock(r.help_at))}}
+ for(const r of help){const k='h'+r.id+r.help_at;if(!seen.has(k)){seen.add(k);notify('SOS: Crew '+r.crew+' · '+r.plate,r.driver+' · '+r.phone+' · '+clock(r.help_at))}}
  for(const r of noOk){const k='o'+r.id+lastSign(r);if(!seen.has(k)){seen.add(k);notify('No contact: Crew '+r.crew+' · '+r.plate,'Last sign '+dur(now-lastSign(r))+' ago · '+r.phone)}}
  ss.set('jm_seen',[...seen].slice(-500));
  if(help.length&&soundOn)startAlarm();else stopAlarm();
- document.title=help.length?'⚠ NEED HELP ('+help.length+') · Journey Admin':noOk.length?'('+noOk.length+') No contact · Journey Admin':'Journey Management · Admin';
+ document.title=help.length?'⚠ SOS ('+help.length+') · Journey Admin':noOk.length?'('+noOk.length+') No contact · Journey Admin':'Journey Management · Admin';
  const box=[];
- if(!soundOn)box.push('<div class="alert sound"><span class="grow">Turn on sound and pop-up alerts for help requests and missed contact updates on this computer.</span><button class="pri" id="soundBtn">Turn on alerts</button></div>');
- for(const r of help)box.push('<div class="alert help"><span class="grow">NEED HELP — Crew '+esc(r.crew)+' · '+esc(r.driver)+' · '+esc(r.plate)+' · <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>'+(r.thuraya?' · Thuraya <a href="'+esc(telHref(r.thuraya))+'">'+esc(r.thuraya)+'</a>':'')+' · since '+clock(r.help_at)+(num(r.help_lat)?' · <a target="_blank" rel="noopener" href="'+gmap(r.help_lat,r.help_lng)+'">location</a>':' · no location')+'</span><button data-ack="'+esc(r.id)+'">Acknowledge</button></div>');
+ if(!soundOn)box.push('<div class="alert sound"><span class="grow">Turn on sound and pop-up alerts for SOS and missed contact updates on this computer.</span><button class="pri" id="soundBtn">Turn on alerts</button></div>');
+ for(const r of help)box.push('<div class="alert help"><span class="grow">SOS — Crew '+esc(r.crew)+' · '+esc(r.driver)+' · '+esc(r.plate)+' · <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>'+(r.thuraya?' · Thuraya <a href="'+esc(telHref(r.thuraya))+'">'+esc(r.thuraya)+'</a>':'')+' · since '+clock(r.help_at)+(num(r.help_lat)?' · <a target="_blank" rel="noopener" href="'+gmap(r.help_lat,r.help_lng)+'">location</a>':' · no location')+'</span><button data-ack="'+esc(r.id)+'">Acknowledge</button></div>');
  if(noOk.length)box.push('<div class="alert nook"><span class="grow">No contact for over 2 hours: '+noOk.map(r=>'Crew '+esc(r.crew)+' ('+esc(r.driver)+', <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>)').join(' · ')+'</span></div>');
  $('alerts').innerHTML=box.join('');
  const sb=$('soundBtn');if(sb)sb.onclick=enableSound;
@@ -303,7 +303,7 @@ function chkCell(r){
  return items.map(([k,l])=>r[k]?'<span class="chkok">✓ '+l+'</span>':'<span class="chkno">✗ '+l+'</span>').join(' ');
 }
 $('csv').onclick=()=>{
- const H=['Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Car condition','Mobile charger','Survival equipment','Last Contact','Need help at','Help acknowledged','Check out','Duration (min)','Closed by','Check-in lat','Check-in lng','Help lat','Help lng','Check-out lat','Check-out lng'];
+ const H=['Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Car condition','Mobile charger','Survival equipment','Last Contact','SOS at','SOS acknowledged','Check out','Duration (min)','Closed by','Check-in lat','Check-in lng','SOS lat','SOS lng','Check-out lat','Check-out lng'];
  // Cells starting with = + - @ get a leading ' so Excel never runs them as formulas
  const c=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
  const t=v=>v?new Date(v).toLocaleString('sv-SE').slice(0,16):'';
