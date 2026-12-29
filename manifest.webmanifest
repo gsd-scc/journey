@@ -1,0 +1,10 @@
+{
+  "name": "Journey Management",
+  "short_name": "Journey",
+  "start_url": "/journey/",
+  "scope": "/journey/",
+  "display": "standalone",
+  "background_color": "#0033a0",
+  "theme_color": "#0033a0",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
