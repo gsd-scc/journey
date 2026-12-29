@@ -56,6 +56,14 @@ td.pax{white-space:pre-line;max-width:220px}
 .pill.late{background:var(--amber);color:#fff}.pill.nook{background:#fff6e5;color:#7a4300;border:1px solid #f2d39a}.pill.help{background:var(--red);color:#fff}.pill.ack{background:#fdecec;color:#8e1c1c}
 tr.help td{background:#fdecec}tr.late td,tr.nook td{background:#fff8ec}
 td button{min-height:32px;font-size:13px;padding:0 10px}
+#logDlg{border:0;border-radius:14px;padding:20px;width:min(440px,94vw);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#logDlg::backdrop{background:rgba(0,0,0,.45)}
+#logDlg h3{margin:0 0 4px;font-size:18px}#logDlg label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+#logDlg select,#logDlg input,#logDlg textarea{width:100%;box-sizing:border-box}
+#logDlg textarea{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:64px;resize:vertical;background:var(--field);color:var(--ink)}
+#logDlg .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#logDlg .err{color:var(--red);font-size:14px;min-height:18px;margin:8px 0 0}
+.via{font-size:12px;color:var(--mute);white-space:nowrap}
 .locs a{display:inline-block;margin-inline-end:8px;font-weight:600;color:var(--dblue)}
 .muted{color:var(--mute);font-size:13px}
 .chkok{color:var(--dgreen);font-weight:700;font-size:13px;white-space:nowrap}.chkno{color:var(--red);font-weight:700;font-size:13px;white-space:nowrap}
@@ -119,6 +127,20 @@ td button{min-height:32px;font-size:13px;padding:0 10px}
  </section>
  <p class="muted" id="upd"></p>
  <section class="card" id="list"><p class="empty">Loading…</p></section>
+<dialog id="logDlg" aria-labelledby="logT">
+ <form method="dialog" id="logForm">
+  <h3 id="logT">Log contact</h3>
+  <div class="muted" id="logWho"></div>
+  <label for="logVia">How did you reach the crew?</label>
+  <select id="logVia" required><option>Phone call</option><option>Thuraya</option><option>Radio</option><option>WhatsApp</option><option>Other</option></select>
+  <label for="logAt">Contact time</label>
+  <input type="datetime-local" id="logAt" required>
+  <label for="logNote">Note (optional)</label>
+  <textarea id="logNote" maxlength="300" placeholder="e.g. Crew OK, weak signal at site"></textarea>
+  <p class="err" id="logErr" role="alert"></p>
+  <div class="btns"><button type="button" id="logCancel">Cancel</button><button type="submit" class="pri" id="logSave">Save contact</button></div>
+ </form>
+</dialog>
 </main>
 
 <script src="config.js"></script>
@@ -129,7 +151,7 @@ const C=window.JM_CONFIG||{};
 const $=id=>document.getElementById(id);
 const BASE=(C.url||'').replace(/\/$/,'');
 const OK_EVERY=2*3600000, OK_GRACE=10*60000, REFRESH=15000;
-const BUILD='2026-12-29e';   // change on every release: open admin pages then load the new version by themselves
+const BUILD='2026-12-29f';   // change on every release: open admin pages then load the new version by themselves
 const ss={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const pad=n=>String(n).padStart(2,'0');
@@ -186,7 +208,7 @@ const PILL={help:'<span class="pill help">SOS</span>',nook:'<span class="pill no
 // ---------- load + render ----------
 async function load(){
  const f=new Date($('from').value+'T00:00:00'),t=new Date($('to').value+'T00:00:00');t.setDate(t.getDate()+1);
- const q='/rest/v1/trips?select=id,crew,driver,phone,thuraya,plate,door_no,passengers,location,swo,supervisor,expected_out,check_in,check_out,closed_by,in_lat,in_lng,in_acc,out_lat,out_lng,out_acc,last_ok_at,help_at,help_lat,help_lng,help_acc,help_ack_at,help_ack_by,chk_car,chk_charger,chk_survival'
+ const q='/rest/v1/trips?select=id,crew,driver,phone,thuraya,plate,door_no,passengers,location,swo,supervisor,expected_out,check_in,check_out,closed_by,in_lat,in_lng,in_acc,out_lat,out_lng,out_acc,last_ok_at,help_at,help_lat,help_lng,help_acc,help_ack_at,help_ack_by,chk_car,chk_charger,chk_survival,last_contact_via,last_contact_by,last_contact_note'
   +'&or=(check_out.is.null,and(check_in.gte.'+encodeURIComponent(f.toISOString())+',check_in.lt.'+encodeURIComponent(t.toISOString())+'))'
   +'&order=check_in.desc&limit=3000';
  try{rows=await api(q)||[];$('upd').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · refreshes every 15 s';render();alertCheck()}
@@ -218,8 +240,8 @@ function render(){
   const s=st(r),d=(r.check_out?new Date(r.check_out):now)-new Date(r.check_in);
   let pill=PILL[s];
   if(r.help_at&&r.help_ack_at)pill+=' <span class="pill ack" title="Acknowledged by '+esc(r.help_ack_by)+'">SOS '+clock(r.help_at)+' ✓</span>';
-  const ok=r.check_out?'':(r.last_ok_at?clock(r.last_ok_at):'<span class="muted">none yet</span>')+' <span class="muted">('+dur(now-lastSign(r))+' ago)</span>';
-  const act=r.check_out?'':(s==='help'?'<button class="danger" data-ack="'+esc(r.id)+'">Acknowledge</button> ':'')+'<button data-id="'+esc(r.id)+'">Check out</button>';
+  const ok=(r.last_ok_at?clock(r.last_ok_at)+viaTxt(r):'<span class="muted">none yet</span>')+(r.check_out?'':' <span class="muted">('+dur(now-lastSign(r))+' ago)</span>');
+  const act=r.check_out?'':(s==='help'?'<button class="danger" data-ack="'+esc(r.id)+'">Acknowledge</button> ':'')+'<button data-log="'+esc(r.id)+'">Log contact</button> <button data-id="'+esc(r.id)+'">Check out</button>';
   const c=[pill,esc(r.crew),esc(r.plate),esc(r.door_no),esc(r.driver),'<a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>',r.thuraya?'<a href="'+esc(telHref(r.thuraya))+'">'+esc(r.thuraya)+'</a>':'',esc(r.location),esc(r.swo),esc(r.supervisor),esc(r.passengers),fmt(r.check_in),fmt(r.expected_out),chkCell(r),ok,r.check_out?fmt(r.check_out)+(r.closed_by==='admin'?' <span class="muted">(admin)</span>':''):'',dur(d),locLinks(r),act];
   return '<tr class="'+(s==='help'||s==='nook'||s==='late'?s:'')+'">'+c.map((v,i)=>'<td data-l="'+esc(H[i])+'"'+(i===10?' class="pax"':'')+'>'+v+'</td>').join('')+'</tr>'}).join('')+'</tbody></table></div>';
 }
@@ -270,7 +292,7 @@ function alertCheck(){
  const box=[];
  if(!soundOn)box.push('<div class="alert sound"><span class="grow">Turn on sound and pop-up alerts for SOS and missed contact updates on this computer.</span><button class="pri" id="soundBtn">Turn on alerts</button></div>');
  for(const r of help)box.push('<div class="alert help"><span class="grow">SOS — Crew '+esc(r.crew)+' · '+esc(r.driver)+' · '+esc(r.plate)+' · <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>'+(r.thuraya?' · Thuraya <a href="'+esc(telHref(r.thuraya))+'">'+esc(r.thuraya)+'</a>':'')+' · since '+clock(r.help_at)+(num(r.help_lat)?' · <a target="_blank" rel="noopener" href="'+gmap(r.help_lat,r.help_lng)+'">location</a>':' · no location')+'</span><button data-ack="'+esc(r.id)+'">Acknowledge</button></div>');
- if(noOk.length)box.push('<div class="alert nook"><span class="grow">No contact for over 2 hours: '+noOk.map(r=>'Crew '+esc(r.crew)+' ('+esc(r.driver)+', <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>)').join(' · ')+'</span></div>');
+ if(noOk.length)box.push('<div class="alert nook"><span class="grow">No contact for over 2 hours: '+noOk.map(r=>'Crew '+esc(r.crew)+' ('+esc(r.driver)+', <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>) <button data-log="'+esc(r.id)+'">Log contact</button>').join(' · ')+'</span></div>');
  $('alerts').innerHTML=box.join('');
  const sb=$('soundBtn');if(sb)sb.onclick=enableSound;
 }
@@ -280,7 +302,42 @@ async function ack(id){
  await api('/rest/v1/trips?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({help_ack_at:new Date().toISOString(),help_ack_by:myEmail()})});
  load();
 }
+// ---------- Log contact: the coordinator reached the crew outside the app ----------
+function viaTxt(r){
+ const via=r.last_contact_via||'App',by=r.last_contact_by?String(r.last_contact_by).split('@')[0]:'';
+ return ' <span class="via"'+(r.last_contact_note?' title="'+esc(r.last_contact_note)+'"':'')+'>· '+esc(via)+(by?' · by '+esc(by):'')+(r.last_contact_note?' · 📝':'')+'</span>';
+}
+const toLocalInput=d=>new Date(+d-new Date(d).getTimezoneOffset()*60000).toISOString().slice(0,16);
+let logTrip=null;
+function openLog(id){
+ const r=rows.find(x=>x.id===id);if(!r||r.check_out)return;
+ logTrip=r;
+ $('logWho').textContent='Crew '+r.crew+' · '+r.plate+' · '+r.driver+' · '+r.phone;
+ $('logVia').value='Phone call';$('logNote').value='';$('logErr').textContent='';$('logSave').disabled=false;
+ const now=new Date();$('logAt').value=toLocalInput(now);$('logAt').max=toLocalInput(now);$('logAt').min=toLocalInput(new Date(r.check_in));
+ $('logDlg').showModal();
+}
+$('logCancel').onclick=()=>$('logDlg').close();
+$('logForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!logTrip)return;
+ const at=new Date($('logAt').value);
+ if(isNaN(at)){$('logErr').textContent='Enter the contact time.';return}
+ if(at>Date.now()+60000){$('logErr').textContent='Contact time cannot be in the future.';return}
+ if(at<new Date(logTrip.check_in)-60000){$('logErr').textContent='Contact time cannot be before Check In.';return}
+ $('logSave').disabled=true;$('logErr').textContent='';
+ try{
+  await api('/rest/v1/rpc/admin_log_contact',{method:'POST',body:JSON.stringify({p_trip:logTrip.id,p_via:$('logVia').value,p_at:(at>Date.now()?new Date():at).toISOString(),p_note:$('logNote').value.trim()})});
+  $('logDlg').close();logTrip=null;load();
+ }catch(x){
+  const m=x.message||'';
+  $('logErr').textContent=/TRIP_CLOSED/.test(m)?'This trip is already checked out.':/BEFORE_CHECK_IN/.test(m)?'Contact time cannot be before Check In.':/BAD_TIME/.test(m)?'Contact time cannot be in the future.':/NOT_ADMIN/.test(m)?'Your account is not allowed to do this.':'Could not save: '+m;
+  $('logSave').disabled=false;
+ }
+});
+
 document.addEventListener('click',async e=>{
+ const lg=e.target.closest('button[data-log]');
+ if(lg){openLog(lg.dataset.log);return}
  const a=e.target.closest('button[data-ack]');
  if(a){a.disabled=true;try{await ack(a.dataset.ack)}catch(x){alert('Could not acknowledge: '+x.message);a.disabled=false}return}
  const b=e.target.closest('#list button[data-id]');if(!b)return;
@@ -303,13 +360,13 @@ function chkCell(r){
  return items.map(([k,l])=>r[k]?'<span class="chkok">✓ '+l+'</span>':'<span class="chkno">✗ '+l+'</span>').join(' ');
 }
 $('csv').onclick=()=>{
- const H=['Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Car condition','Mobile charger','Survival equipment','Last Contact','SOS at','SOS acknowledged','Check out','Duration (min)','Closed by','Check-in lat','Check-in lng','SOS lat','SOS lng','Check-out lat','Check-out lng'];
+ const H=['Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Car condition','Mobile charger','Survival equipment','Last Contact','Contact method','Contact logged by','Contact note','SOS at','SOS acknowledged','Check out','Duration (min)','Closed by','Check-in lat','Check-in lng','SOS lat','SOS lng','Check-out lat','Check-out lng'];
  // Cells starting with = + - @ get a leading ' so Excel never runs them as formulas
  const c=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
  const t=v=>v?new Date(v).toLocaleString('sv-SE').slice(0,16):'';
  const g=v=>num(v)?v.toFixed(6):'';
  const yn=v=>v==null?'':v?'Yes':'No';
- const body=rows.slice().sort((a,b)=>new Date(a.check_in)-new Date(b.check_in)).map(r=>[r.crew,r.plate,r.door_no,r.driver,r.phone,r.thuraya,r.location,r.swo,r.supervisor,r.passengers,t(r.check_in),t(r.expected_out),yn(r.chk_car),yn(r.chk_charger),yn(r.chk_survival),t(r.last_ok_at),t(r.help_at),r.help_ack_at?t(r.help_ack_at)+' '+(r.help_ack_by||''):'',t(r.check_out),r.check_out?Math.round((new Date(r.check_out)-new Date(r.check_in))/60000):'',r.closed_by,g(r.in_lat),g(r.in_lng),g(r.help_lat),g(r.help_lng),g(r.out_lat),g(r.out_lng)].map(c).join(','));
+ const body=rows.slice().sort((a,b)=>new Date(a.check_in)-new Date(b.check_in)).map(r=>[r.crew,r.plate,r.door_no,r.driver,r.phone,r.thuraya,r.location,r.swo,r.supervisor,r.passengers,t(r.check_in),t(r.expected_out),yn(r.chk_car),yn(r.chk_charger),yn(r.chk_survival),t(r.last_ok_at),r.last_ok_at?(r.last_contact_via||'App'):'',r.last_contact_by||'',r.last_contact_note||'',t(r.help_at),r.help_ack_at?t(r.help_ack_at)+' '+(r.help_ack_by||''):'',t(r.check_out),r.check_out?Math.round((new Date(r.check_out)-new Date(r.check_in))/60000):'',r.closed_by,g(r.in_lat),g(r.in_lng),g(r.help_lat),g(r.help_lng),g(r.out_lat),g(r.out_lng)].map(c).join(','));
  const blob=new Blob(['\ufeff'+[H.map(c).join(','),...body].join('\r\n')],{type:'text/csv'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='trips_'+$('from').value+'_'+$('to').value+'.csv';document.body.append(a);a.click();a.remove();
 };
@@ -341,7 +398,7 @@ async function checkUpdate(){
  try{
   const r=await fetch(location.pathname+'?build='+Date.now(),{cache:'no-store'});if(!r.ok)return;
   const m=(await r.text()).match(/const BUILD='([^']+)'/);
-  if(m&&m[1]!==BUILD&&sessionStorage.getItem('jm_upd_admin')!==m[1]){sessionStorage.setItem('jm_upd_admin',m[1]);location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}
+  if(m&&m[1]!==BUILD&&!$('logDlg').open&&sessionStorage.getItem('jm_upd_admin')!==m[1]){sessionStorage.setItem('jm_upd_admin',m[1]);location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}
  }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,600000);checkUpdate();
