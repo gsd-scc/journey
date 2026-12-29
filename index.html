@@ -15,7 +15,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-app
 header{background:var(--dblue);color:#fff;padding:14px 16px 16px;padding-top:max(14px,env(safe-area-inset-top))}
 .hwrap{max-width:560px;margin:0 auto;display:flex;align-items:flex-start;gap:12px}
 .hwrap>div{flex:1}
-.unit{font-size:13px;font-weight:700;letter-spacing:.08em;color:#9fdcf5}
+.unit{font-size:12px;font-weight:700;letter-spacing:.02em;line-height:1.3;color:#9fdcf5}
 h1{margin:2px 0 0;font-size:clamp(24px,6.5vw,32px);line-height:1.1}
 #sub{margin:6px 0 0;font-size:15px;color:#d6e4f7}
 .lang{width:auto;min-height:40px;padding:0 14px;border-radius:999px;background:transparent;color:#fff;border:1.5px solid #ffffff99;font-size:15px;font-weight:700}
@@ -72,7 +72,7 @@ dialog::backdrop{background:#0b1b33b3}
 <body>
 <header>
  <div class="hwrap">
-  <div><div class="unit">GSD-SCC</div><h1 id="appTitle" data-t="title">Journey Management</h1><p id="sub" data-t="sub">Check in when you leave for the field. Check out when you are back.</p></div>
+  <div><div class="unit">Geomatics Services Division – Safety Control Center</div><h1 id="appTitle" data-t="title">Journey Management</h1><p id="sub" data-t="sub">Check in when you leave for the field. Check out when you are back.</p></div>
   <button class="lang" id="langBtn" type="button" lang="ar">عربي</button>
  </div>
 </header>
@@ -101,6 +101,7 @@ dialog::backdrop{background:#0b1b33b3}
   <div class="chips"><button type="button" data-h="2">+2 h</button><button type="button" data-h="4">+4 h</button><button type="button" data-h="8">+8 h</button><button type="button" data-h="10">+10 h</button><button type="button" data-h="12">+12 h</button></div>
   <label><span data-t="f_passengers">Passengers</span><textarea id="passengers" maxlength="300" data-tp="ph_passengers" placeholder="One name per line"></textarea></label>
   <p class="err" id="inErr" role="alert"></p>
+  <div class="banner help" id="locBox" hidden role="alert"><b data-t="loc_off">Turn on location to check in.</b><p class="note" style="margin:6px 0 0;color:inherit" data-t="loc_ios"></p><p class="note" style="margin:4px 0 0;color:inherit" data-t="loc_and"></p><p class="note" style="margin:4px 0 0;color:inherit" data-t="loc_app"></p><p class="note" style="margin:4px 0 0;color:inherit" data-t="loc_again"></p></div>
   <button class="pri" type="submit" id="inBtn" data-t="checkin">Check In</button>
   <p class="note" data-t="loc_note">Your location is saved only when you press Check In, Check Out or Need Help.</p>
   <p class="note" data-t="saved_note">Your details are saved on this phone, so next time you only press Check In.</p>
@@ -113,7 +114,7 @@ dialog::backdrop{background:#0b1b33b3}
   <div class="row"><span class="status" id="tStatus"></span><span class="small ltr" id="tPlate"></span></div>
   <div><div class="small" id="tSinceLbl"></div><div class="big" id="tSince"></div><div class="small" id="tAt"></div></div>
   <div class="stack" id="openActions">
-   <button class="okb" id="okBtn" type="button"><span aria-hidden="true">✓</span><span data-t="ok">I'm OK</span></button>
+   <button class="okb" id="okBtn" type="button"><span aria-hidden="true">✓</span><span data-t="ok">Update Contact</span></button>
    <p class="due-line" id="dueLine"></p>
    <button class="help" id="helpBtn" type="button"><span aria-hidden="true">!</span><span data-t="help">Need Help</span></button>
    <a class="btn call" id="callBtn" href="tel:0138754075"><span aria-hidden="true">☎</span><span data-t="call">Call Control Center</span></a>
@@ -143,8 +144,9 @@ dialog::backdrop{background:#0b1b33b3}
 {
 const C=window.JM_CONFIG||{};
 const $=id=>document.getElementById(id);
-const OK_EVERY=2*3600000;   // crews press "I'm OK" every 2 hours
+const OK_EVERY=2*3600000;   // crews press "Update Contact" every 2 hours
 const SCC='013-875-4075';
+const BUILD='2026-12-29a';   // change on every release: phones then load the new page by themselves
 const F=['crew','plate','door_no','driver','phone','thuraya','location','swo','supervisor','passengers'];
 
 // ---------- language ----------
@@ -152,12 +154,12 @@ const T={
  en:{title:'Journey Management',sub:'Check in when you leave for the field. Check out when you are back.',
   f_crew:'Crew No.',f_plate:'Vehicle plate',f_door:'Vehicle door No.',f_driver:'Assigned person',f_phone:'Phone No.',f_thuraya:'Thuraya No.',
   f_location:'Location / site',f_swo:'SWO No.',f_supervisor:'Supervisor',f_expected:'Expected Check-out',f_passengers:'Passengers',ph_passengers:'One name per line',
-  checkin:'Check In',checkout:'Check Out',newtrip:'Start a new trip',ok:"I'm OK",help:'Need Help',call:'Call Control Center',details:'Trip details',cancel:'Cancel',
+  checkin:'Check In',checkout:'Check Out',newtrip:'Start a new trip',ok:'Update Contact',help:'Need Help',call:'Call Control Center',details:'Trip details',cancel:'Cancel',
   loc_note:'Your location is saved only when you press Check In, Check Out or Need Help.',saved_note:'Your details are saved on this phone, so next time you only press Check In.',
   closed:'This link is closed.',loading:'Loading…',
-  st_in:'In field',st_out:'Checked out',st_due:'Status check due',st_help:'Help requested',st_wait:'Waiting for signal',
+  st_in:'In field',st_out:'Checked out',st_due:'Contact update due',st_help:'Help requested',st_wait:'Waiting for signal',
   time_in:'Time in field',time_trip:'Trip duration',in_at:'In',out_at:'Out',
-  due_in:'Next "I\'m OK" in {t}',due_now:'Press "I\'m OK" now — due {t} ago',ok_sent:'"I\'m OK" sent at {t}',
+  due_in:'Next Update Contact in {t}',due_now:'Press Update Contact now — due {t} ago',ok_sent:'Contact updated at {t}',
   help_title:'Send a help request?',help_txt:'The Control Center will see your request and your location. If you can, also call {n}.',help_yes:'Yes, send help request',
   help_sent:'Help request sent at {t}. If you can, call the Control Center: {n}.',help_ack:'The Control Center received your help request at {t}.',
   out_title:'Check out now?',out_yes:'Yes, check out',
@@ -166,17 +168,18 @@ const T={
   m_dup:'This vehicle is already checked in. Check out first, or call the Control Center if that trip was opened on another phone.',
   m_noloc:'Location not available — sent without it.',m_net:'Could not reach the server ({e}). Check your signal.',retry:'Try again',
   m_weak:'Weak signal: showing the trip saved on this phone.',m_fail:'Could not send ({e}). Try again.',m_notfound:'Trip not found. Call the Control Center.',
-  notif_ok:'Time to press "I\'m OK"',
+  notif_ok:'Time to press Update Contact',
+  loc_off:'Turn on location to check in.',loc_ios:'iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using the App. Then in Safari tap AA → Website Settings → Location → Allow.',loc_and:'Android: tap the icon left of the address → Permissions → Location → Allow.',loc_app:'Opened from WhatsApp or another app? Open the link in Safari or Chrome.',loc_again:'Then press Check In again.',loc_wait:'Getting your location…',
   L:{crew:'Crew',driver:'Assigned',phone:'Phone',thuraya:'Thuraya',plate:'Plate',door_no:'Door No.',location:'Location',swo:'SWO',supervisor:'Supervisor',passengers:'Passengers',expected_out:'Expected out'}},
  ar:{title:'إدارة الرحلات',sub:'سجّل Check In عند الخروج للميدان، وCheck Out عند العودة.',
   f_crew:'رقم الطاقم',f_plate:'لوحة المركبة',f_door:'رقم باب المركبة',f_driver:'الشخص المسؤول',f_phone:'رقم الجوال',f_thuraya:'رقم الثريا',
   f_location:'الموقع',f_swo:'رقم أمر العمل SWO',f_supervisor:'المشرف',f_expected:'وقت العودة المتوقع',f_passengers:'الركاب',ph_passengers:'كل اسم في سطر',
-  checkin:'Check In – خروج للميدان',checkout:'Check Out – عودة من الميدان',newtrip:'بدء رحلة جديدة',ok:'أنا بخير',help:'أحتاج مساعدة',call:'اتصال بمركز التحكم',details:'تفاصيل الرحلة',cancel:'إلغاء',
+  checkin:'Check In – خروج للميدان',checkout:'Check Out – عودة من الميدان',newtrip:'بدء رحلة جديدة',ok:'تحديث التواصل',help:'أحتاج مساعدة',call:'اتصال بمركز التحكم',details:'تفاصيل الرحلة',cancel:'إلغاء',
   loc_note:'يُحفظ موقعك فقط عند الضغط على Check In أو Check Out أو أحتاج مساعدة.',saved_note:'تُحفظ بياناتك على هذا الجوال، وفي المرة القادمة تضغط Check In فقط.',
   closed:'هذا الرابط مغلق.',loading:'جارٍ التحميل…',
-  st_in:'في الميدان',st_out:'تم الخروج',st_due:'مطلوب تأكيد الحالة',st_help:'طلب مساعدة',st_wait:'بانتظار التغطية',
+  st_in:'في الميدان',st_out:'تم الخروج',st_due:'مطلوب تحديث التواصل',st_help:'طلب مساعدة',st_wait:'بانتظار التغطية',
   time_in:'المدة في الميدان',time_trip:'مدة الرحلة',in_at:'دخول',out_at:'خروج',
-  due_in:'التأكيد القادم "أنا بخير" بعد {t}',due_now:'اضغط "أنا بخير" الآن — متأخر {t}',ok_sent:'أُرسل "أنا بخير" الساعة {t}',
+  due_in:'التحديث القادم بعد {t}',due_now:'اضغط "تحديث التواصل" الآن — متأخر {t}',ok_sent:'تم تحديث التواصل الساعة {t}',
   help_title:'إرسال طلب مساعدة؟',help_txt:'سيظهر طلبك وموقعك لمركز التحكم. إن أمكن، اتصل أيضاً على {n}.',help_yes:'نعم، أرسل طلب المساعدة',
   help_sent:'أُرسل طلب المساعدة الساعة {t}. إن أمكن، اتصل بمركز التحكم: {n}.',help_ack:'استلم مركز التحكم طلب المساعدة الساعة {t}.',
   out_title:'تسجيل الخروج الآن؟',out_yes:'نعم، Check Out',
@@ -185,7 +188,8 @@ const T={
   m_dup:'هذه المركبة مسجّلة في الميدان. سجّل Check Out أولاً، أو اتصل بمركز التحكم إذا فُتحت الرحلة من جوال آخر.',
   m_noloc:'الموقع غير متاح — أُرسل بدونه.',m_net:'تعذّر الوصول إلى الخادم ({e}). تحقق من التغطية.',retry:'إعادة المحاولة',
   m_weak:'تغطية ضعيفة: تُعرض الرحلة المحفوظة على هذا الجوال.',m_fail:'تعذّر الإرسال ({e}). حاول مرة أخرى.',m_notfound:'الرحلة غير موجودة. اتصل بمركز التحكم.',
-  notif_ok:'حان وقت الضغط على "أنا بخير"',
+  notif_ok:'حان وقت الضغط على "تحديث التواصل"',
+  loc_off:'فعّل الموقع لتسجيل Check In.',loc_ios:'آيفون: الإعدادات ← الخصوصية والأمان ← خدمات الموقع ← مواقع Safari ← أثناء استخدام التطبيق. ثم في Safari اضغط AA ← إعدادات موقع الويب ← الموقع ← سماح.',loc_and:'أندرويد: اضغط الرمز على يسار الرابط ← الأذونات ← الموقع ← سماح.',loc_app:'فتحت الرابط من الواتساب أو تطبيق آخر؟ افتحه في Safari أو Chrome.',loc_again:'ثم اضغط Check In مرة أخرى.',loc_wait:'جارٍ تحديد موقعك…',
   L:{crew:'الطاقم',driver:'المسؤول',phone:'الجوال',thuraya:'الثريا',plate:'اللوحة',door_no:'رقم الباب',location:'الموقع',swo:'SWO',supervisor:'المشرف',passengers:'الركاب',expected_out:'العودة المتوقعة'}}
 };
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -221,12 +225,16 @@ async function rpc(fn,args){
  return j;
 }
 // Location only at the moment of Check In / Check Out / Need Help. Never blocks for long.
-function getLoc(ms=8000){
+// locDenied = the phone refused location, or cannot give it at all (then Check In is blocked).
+// Location allowed but no fix (indoors, weak GPS) is not blocked: the trip is saved without it.
+let locDenied=false;
+function getLoc(ms=8000,wait=ms+500){
  return new Promise(res=>{
-  if(!navigator.geolocation)return res(null);
+  locDenied=false;
+  if(!navigator.geolocation||!window.isSecureContext){locDenied=true;return res(null)}
   let done=false;const fin=v=>{if(!done){done=true;res(v)}};
-  setTimeout(()=>fin(null),ms+500);
-  navigator.geolocation.getCurrentPosition(p=>fin({lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)}),()=>fin(null),{enableHighAccuracy:true,timeout:ms,maximumAge:60000});
+  setTimeout(async()=>{if(done)return;try{const s=await navigator.permissions.query({name:'geolocation'});if(s.state!=='granted')locDenied=true}catch(e){}fin(null)},wait);
+  navigator.geolocation.getCurrentPosition(p=>fin({lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)}),e=>{if(e&&e.code===1)locDenied=true;fin(null)},{enableHighAccuracy:true,timeout:ms,maximumAge:60000});
  });
 }
 
@@ -288,7 +296,7 @@ function showForm(){
  if(C.paused){$('sub').hidden=true;show('pausedView');return}
  const p=store.get('jm_profile')||{};
  F.forEach(k=>$(k).value=p[k]||'');
- $('expected').value='';$('inErr').textContent='';
+ $('expected').value='';$('inErr').textContent='';$('locBox').hidden=true;
  show('inView');
 }
 
@@ -337,7 +345,11 @@ $('inForm').addEventListener('submit',async e=>{
  store.set('jm_profile',v);
  $('inBtn').disabled=true;$('inErr').textContent='';
  try{if('Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})}catch(e){}
- const loc=await getLoc();
+ $('inBtn').textContent=t('loc_wait');
+ const loc=await getLoc(10000,30000);
+ $('inBtn').textContent=t('checkin');
+ if(locDenied){$('locBox').hidden=false;$('locBox').scrollIntoView({block:'center'});$('inBtn').disabled=false;return}
+ $('locBox').hidden=true;
  trip={...v,crew:v.crew.toUpperCase(),plate:v.plate.toUpperCase(),swo:v.swo.toUpperCase(),door_no:v.door_no.toUpperCase(),expected_out:exp.toISOString(),check_in:new Date().toISOString(),check_out:null,pending:true};
  try{
   const r=await send('check_in',{p_crew:v.crew,p_driver:v.driver,p_phone:v.phone,p_thuraya:v.thuraya,p_plate:v.plate,p_passengers:v.passengers,p_location:v.location,p_swo:v.swo,p_supervisor:v.supervisor,p_door:v.door_no,p_expected:exp.toISOString(),p_lat:loc&&loc.lat,p_lng:loc&&loc.lng,p_acc:loc&&loc.acc});
@@ -411,7 +423,16 @@ async function init(){
   }
  }
 }
-init();
+// Load a newer version of this page when one is published (phones may keep an old copy for 10 minutes)
+async function checkUpdate(){
+ try{
+  const r=await fetch(location.pathname+'?build='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+  const m=(await r.text()).match(/const BUILD='([^']+)'/);
+  if(m&&m[1]!==BUILD&&!queue.length&&!$('dlg').open&&sessionStorage.getItem('jm_upd')!==m[1]){sessionStorage.setItem('jm_upd',m[1]);location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}
+ }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+init();checkUpdate();
 }
 </script>
 </body>
