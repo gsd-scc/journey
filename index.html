@@ -57,7 +57,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.btn:focus-visib
 .status.done{background:var(--dgreen)}
 .status.late{background:var(--amber)}
 .status.help{background:var(--red)}
-.big{font-size:40px;font-weight:700;line-height:1;margin:8px 0 4px;color:var(--dblue)}
+.big{font-size:clamp(22px,6.5vw,30px);font-weight:700;line-height:1.2;margin:6px 0 4px;color:var(--dblue)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .due-line{font-size:15px;font-weight:600;color:var(--mute);text-align:center;margin:-2px 0 0}
 .due-line.due{color:var(--amber)}
@@ -128,7 +128,7 @@ dialog::backdrop{background:#0b1b33b3}
   <p class="err" id="inErr" role="alert"></p>
   <div class="banner help" id="locBox" hidden role="alert"><b data-t="loc_off">Turn on location to check in.</b><p class="note" style="margin:6px 0 0;color:inherit" data-t="loc_ios"></p><p class="note" style="margin:4px 0 0;color:inherit" data-t="loc_and"></p><p class="note" style="margin:4px 0 0;color:inherit" data-t="loc_app"></p><p class="note" style="margin:4px 0 0;color:inherit" data-t="loc_again"></p></div>
   <button class="pri" type="submit" id="inBtn" data-t="checkin">Check In</button>
-  <p class="note" data-t="loc_note">Your location is saved only when you press Check In, Check Out or Need Help.</p>
+  <p class="note" data-t="loc_note">Your location is saved only when you press Check In, Check Out or SOS.</p>
   <p class="note" data-t="saved_note">Your details are saved on this phone, so next time you only press Check In.</p>
  </form>
 </section>
@@ -141,7 +141,7 @@ dialog::backdrop{background:#0b1b33b3}
   <div class="stack" id="openActions">
    <button class="okb" id="okBtn" type="button"><span aria-hidden="true">✓</span><span data-t="ok">Update Contact</span></button>
    <p class="due-line" id="dueLine"></p>
-   <button class="help" id="helpBtn" type="button"><span aria-hidden="true">!</span><span data-t="help">Need Help</span></button>
+   <button class="help" id="helpBtn" type="button"><span aria-hidden="true">!</span><span data-t="help">SOS</span></button>
    <a class="btn call" id="callBtn" href="tel:0138754075"><span aria-hidden="true">☎</span><span data-t="call">Call Control Center</span></a>
   </div>
   <p class="err" id="outErr" role="alert"></p>
@@ -159,7 +159,7 @@ dialog::backdrop{background:#0b1b33b3}
 <section class="card" id="loadView"><p data-t="loading">Loading…</p></section>
 </main>
 
-<div id="dueOverlay" hidden role="alertdialog" aria-labelledby="dueT"><h2 id="dueT" data-t="due_title">Update Contact now</h2><p id="dueTxt"></p><button class="okb" id="dueOkBtn" type="button"><span aria-hidden="true">✓</span><span data-t="ok">Update Contact</span></button><button class="help" id="dueHelpBtn" type="button"><span aria-hidden="true">!</span><span data-t="help">Need Help</span></button><a class="btn" href="tel:0138754075"><span aria-hidden="true">☎</span><span data-t="call">Call Control Center</span></a></div>
+<div id="dueOverlay" hidden role="alertdialog" aria-labelledby="dueT"><h2 id="dueT" data-t="due_title">Update Contact now</h2><p id="dueTxt"></p><button class="okb" id="dueOkBtn" type="button"><span aria-hidden="true">✓</span><span data-t="ok">Update Contact</span></button><button class="help" id="dueHelpBtn" type="button"><span aria-hidden="true">!</span><span data-t="help">SOS</span></button><a class="btn" href="tel:0138754075"><span aria-hidden="true">☎</span><span data-t="call">Call Control Center</span></a></div>
 
 <dialog id="dlg">
  <p class="dlgT" id="dlgT"></p>
@@ -174,7 +174,7 @@ const C=window.JM_CONFIG||{};
 const $=id=>document.getElementById(id);
 const OK_EVERY=2*3600000;   // crews press "Update Contact" every 2 hours
 const SCC='013-875-4075';
-const BUILD='2026-12-29d';   // change on every release: phones then load the new page by themselves
+const BUILD='2026-12-29e';   // change on every release: phones then load the new page by themselves
 const F=['crew','plate','door_no','driver','phone','thuraya','location','swo','supervisor','passengers'];
 
 // ---------- language ----------
@@ -182,14 +182,14 @@ const T={
  en:{title:'Journey Management',sub:'Check in when you leave for the field. Check out when you are back.',
   f_crew:'Crew No.',f_plate:'Vehicle plate',f_door:'Vehicle door No.',f_driver:'Assigned person',f_phone:'Phone No.',f_thuraya:'Thuraya No.',
   f_location:'Location / site',f_swo:'SWO No.',f_supervisor:'Supervisor',f_expected:'Expected Check-out',f_passengers:'Passengers',ph_passengers:'One name per line',
-  checkin:'Check In',checkout:'Check Out',newtrip:'Start a new trip',ok:'Update Contact',help:'Need Help',call:'Call Control Center',details:'Trip details',cancel:'Cancel',
-  loc_note:'Your location is saved only when you press Check In, Check Out or Need Help.',saved_note:'Your details are saved on this phone, so next time you only press Check In.',
+  checkin:'Check In',checkout:'Check Out',newtrip:'Start a new trip',ok:'Update Contact',help:'SOS',call:'Call Control Center',details:'Trip details',cancel:'Cancel',
+  loc_note:'Your location is saved only when you press Check In, Check Out or SOS.',saved_note:'Your details are saved on this phone, so next time you only press Check In.',
   closed:'This link is closed.',loading:'Loading…',
-  st_in:'In field',st_out:'Checked out',st_due:'Contact update due',st_help:'Help requested',st_wait:'Waiting for signal',
+  st_in:'In field',st_out:'Checked out',st_due:'Contact update due',st_help:'SOS sent',st_wait:'Waiting for signal',
   time_in:'Time in field',time_trip:'Trip duration',in_at:'In',out_at:'Out',
   due_in:'Next Update Contact in {t}',due_now:'Press Update Contact now — due {t} ago',ok_sent:'Contact updated at {t}',
-  help_title:'Send a help request?',help_txt:'The Control Center will see your request and your location. If you can, also call {n}.',help_yes:'Yes, send help request',
-  help_sent:'Help request sent at {t}. If you can, call the Control Center: {n}.',help_ack:'The Control Center received your help request at {t}.',
+  help_title:'Send SOS?',help_txt:'The Control Center will see your SOS and your location. If you can, also call {n}.',help_yes:'Yes, send SOS',
+  help_sent:'SOS sent at {t}. If you can, call the Control Center: {n}.',help_ack:'The Control Center received your SOS at {t}.',
   out_title:'Check out now?',out_yes:'Yes, check out',
   q_waiting:'No signal: {n} saved on this phone. It will be sent automatically when the signal returns.',q_one:'1 action',q_many:'{n} actions',
   due_title:'Update Contact now',due_txt:'No contact for {t}. Press the button so the Control Center knows you are safe.',remind_on:'Reminders are on: this phone will alert you when Update Contact is due.',remind_off:'Get an alert on this phone when Update Contact is due, even when the phone is locked.',remind_btn:'Turn on reminders',remind_denied:'Notifications are blocked for this page. Allow them in the phone settings to get reminders.',remind_ios:'For reminders on iPhone: tap Share → Add to Home Screen, then open Journey Management from the new icon and use it from there.',remind_none:'This browser cannot show reminders. Open the link in Safari (iPhone) or Chrome (Android).',remind_wait:'Reminders are not ready yet. Try again in a few minutes.',
@@ -204,14 +204,14 @@ const T={
  ar:{title:'إدارة الرحلات',sub:'سجّل Check In عند الخروج للميدان، وCheck Out عند العودة.',
   f_crew:'رقم الطاقم',f_plate:'لوحة المركبة',f_door:'رقم باب المركبة',f_driver:'الشخص المسؤول',f_phone:'رقم الجوال',f_thuraya:'رقم الثريا',
   f_location:'الموقع',f_swo:'رقم أمر العمل SWO',f_supervisor:'المشرف',f_expected:'وقت العودة المتوقع',f_passengers:'الركاب',ph_passengers:'كل اسم في سطر',
-  checkin:'Check In – خروج للميدان',checkout:'Check Out – عودة من الميدان',newtrip:'بدء رحلة جديدة',ok:'تحديث التواصل',help:'أحتاج مساعدة',call:'اتصال بمركز التحكم',details:'تفاصيل الرحلة',cancel:'إلغاء',
-  loc_note:'يُحفظ موقعك فقط عند الضغط على Check In أو Check Out أو أحتاج مساعدة.',saved_note:'تُحفظ بياناتك على هذا الجوال، وفي المرة القادمة تضغط Check In فقط.',
+  checkin:'Check In – خروج للميدان',checkout:'Check Out – عودة من الميدان',newtrip:'بدء رحلة جديدة',ok:'تحديث التواصل',help:'SOS',call:'اتصال بمركز التحكم',details:'تفاصيل الرحلة',cancel:'إلغاء',
+  loc_note:'يُحفظ موقعك فقط عند الضغط على Check In أو Check Out أو SOS.',saved_note:'تُحفظ بياناتك على هذا الجوال، وفي المرة القادمة تضغط Check In فقط.',
   closed:'هذا الرابط مغلق.',loading:'جارٍ التحميل…',
-  st_in:'في الميدان',st_out:'تم الخروج',st_due:'مطلوب تحديث التواصل',st_help:'طلب مساعدة',st_wait:'بانتظار التغطية',
+  st_in:'في الميدان',st_out:'تم الخروج',st_due:'مطلوب تحديث التواصل',st_help:'تم إرسال SOS',st_wait:'بانتظار التغطية',
   time_in:'المدة في الميدان',time_trip:'مدة الرحلة',in_at:'دخول',out_at:'خروج',
   due_in:'التحديث القادم بعد {t}',due_now:'اضغط "تحديث التواصل" الآن — متأخر {t}',ok_sent:'تم تحديث التواصل الساعة {t}',
-  help_title:'إرسال طلب مساعدة؟',help_txt:'سيظهر طلبك وموقعك لمركز التحكم. إن أمكن، اتصل أيضاً على {n}.',help_yes:'نعم، أرسل طلب المساعدة',
-  help_sent:'أُرسل طلب المساعدة الساعة {t}. إن أمكن، اتصل بمركز التحكم: {n}.',help_ack:'استلم مركز التحكم طلب المساعدة الساعة {t}.',
+  help_title:'إرسال SOS؟',help_txt:'سيظهر نداء SOS وموقعك لمركز التحكم. إن أمكن، اتصل أيضاً على {n}.',help_yes:'نعم، أرسل SOS',
+  help_sent:'أُرسل SOS الساعة {t}. إن أمكن، اتصل بمركز التحكم: {n}.',help_ack:'استلم مركز التحكم نداء SOS الساعة {t}.',
   out_title:'تسجيل الخروج الآن؟',out_yes:'نعم، Check Out',
   q_waiting:'لا توجد تغطية: {n} محفوظة على الجوال وستُرسل تلقائياً عند عودة التغطية.',q_one:'عملية واحدة',q_many:'{n} عمليات',
   due_title:'حدّث التواصل الآن',due_txt:'لا يوجد تواصل منذ {t}. اضغط الزر ليعرف مركز التحكم أنك بخير.',remind_on:'التنبيهات مفعّلة: سينبهك هذا الجوال عند حلول وقت تحديث التواصل.',remind_off:'فعّل التنبيه على هذا الجوال عند حلول وقت تحديث التواصل، حتى وهو مقفل.',remind_btn:'تفعيل التنبيهات',remind_denied:'الإشعارات محظورة لهذه الصفحة. اسمح بها من إعدادات الجوال لتصلك التنبيهات.',remind_ios:'لتصلك التنبيهات على الآيفون: اضغط مشاركة ← إضافة إلى الشاشة الرئيسية، ثم افتح Journey Management من الأيقونة الجديدة واستخدمه منها.',remind_none:'هذا المتصفح لا يدعم التنبيهات. افتح الرابط في Safari (آيفون) أو Chrome (أندرويد).',remind_wait:'التنبيهات غير جاهزة بعد. حاول بعد دقائق.',
@@ -368,6 +368,7 @@ addEventListener('online',flush);setInterval(flush,30000);
 
 // ---------- views ----------
 const fmtTime=x=>new Date(x).toLocaleString(lang==='ar'?'ar-SA-u-nu-latn-ca-gregory':[],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const fmtFull=x=>new Date(x).toLocaleString(lang==='ar'?'ar-SA-u-nu-latn-ca-gregory':[],{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 const clock=x=>new Date(x).toLocaleTimeString(lang==='ar'?'ar-SA-u-nu-latn':[],{hour:'2-digit',minute:'2-digit'});
 const dur=ms=>{const m=Math.max(0,Math.floor(ms/60000)),H=lang==='ar'?' س':'h',M=lang==='ar'?' د':'m';return m>=60?Math.floor(m/60)+H+' '+(m%60)+M:m+M};
 const pad2=n=>String(n).padStart(2,'0');
@@ -394,8 +395,9 @@ function showTrip(){
  $('tStatus').textContent=!open?t('st_out'):trip.pending?t('st_wait'):helpOpen?t('st_help'):due?t('st_due'):t('st_in');
  $('tStatus').className='status'+(!open?' done':helpOpen?' help':due||trip.pending?' late':'');
  $('tPlate').textContent=[trip.plate,trip.crew].filter(Boolean).join(' · ');
- $('tSinceLbl').textContent=open?t('time_in'):t('time_trip');
- $('tAt').textContent=t('in_at')+': '+fmtTime(trip.check_in)+(trip.check_out?'  ·  '+t('out_at')+': '+fmtTime(trip.check_out):'');
+ // Check In date and time only (no running duration)
+ $('tSinceLbl').textContent=t('in_at');$('tSince').textContent=fmtFull(trip.check_in);
+ $('tAt').textContent=trip.check_out?t('out_at')+': '+fmtFull(trip.check_out):'';
  $('tInfo').replaceChildren(...[...F,'expected_out'].filter(k=>trip[k]).flatMap(k=>{const dt=document.createElement('dt');dt.textContent=T[lang].L[k];const dd=document.createElement('dd');dd.textContent=k==='expected_out'?fmtTime(trip[k]):trip[k];return[dt,dd]}));
  $('openActions').hidden=!open;$('outBtn').hidden=!open;$('newBtn').hidden=open||!!C.paused;
  // help banner
@@ -403,7 +405,6 @@ function showTrip(){
  else $('helpBanner').hidden=true;
  const tick=()=>{
   if(!trip)return;
-  $('tSince').textContent=dur((trip.check_out?new Date(trip.check_out):Date.now())-new Date(trip.check_in));
   if(trip.check_out){dueAlert(1);return}
   const left=lastSign()+OK_EVERY-Date.now();
   $('okBtn').classList.toggle('due',left<=0);$('dueLine').classList.toggle('due',left<=0);
