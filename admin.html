@@ -69,6 +69,29 @@ td button{min-height:32px;font-size:13px;padding:0 10px}
 #histDlg .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 .hhead{margin-bottom:10px;line-height:1.5}
 table.hist{width:100%;border-collapse:collapse;font-size:14px}
+/* ---------- Dashboard mode: 65-inch wall screen, view only ---------- */
+.tvonly{display:none}
+body.tv{font-size:20px}
+body.tv header .in,body.tv main{max-width:none}
+body.tv h1{font-size:40px}body.tv .unit{font-size:16px}
+body.tv .stat{min-width:150px;padding:10px 18px}body.tv .stat b{font-size:46px}body.tv .stat span{font-size:16px}
+body.tv main{padding:16px 24px;grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-areas:"alerts alerts" "upd upd" "list map";align-items:start;gap:14px 18px}
+body.tv #alerts{grid-area:alerts}body.tv #upd{grid-area:upd;margin:0}body.tv #list{grid-area:list}
+body.tv #mapCard{grid-area:map;position:sticky;top:12px}
+body.tv #map{height:calc(100vh / var(--z,1) - 300px);min-height:420px}
+body.tv .tools,body.tv td button,body.tv .alert button:not(#soundBtn),body.tv #mapNote{display:none!important}
+body.tv .alert{font-size:24px;padding:16px 20px}
+body.tv th{font-size:16px}body.tv td{font-size:20px;padding:12px 8px;white-space:nowrap}body.tv td[data-l=Location],body.tv td[data-l="Last Contact"]{white-space:normal;min-width:140px}
+body.tv td .muted{font-size:17px}
+body.tv .pill{font-size:18px;padding:3px 12px}body.tv .via{font-size:16px}
+body.tv .legend{font-size:17px}body.tv .maphead b{font-size:20px}
+body.tv #upd{font-size:18px}body.tv #upd.stale{color:var(--red);font-weight:700}
+body.tv .tvonly{display:inline-block}
+#adminBtn{position:fixed;bottom:8px;right:10px;z-index:5;min-height:30px;font-size:13px;padding:0 10px;opacity:.5;background:var(--panel);color:var(--mute);border-color:var(--line)}
+#adminBtn:hover,#adminBtn:focus-visible{opacity:1}
+body.tv .blink{animation:blink 1s step-end infinite}
+@keyframes blink{50%{fill-opacity:.15;stroke-opacity:.3}}
+
 table.hist th,table.hist td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
 table.hist th{font-size:12px;color:var(--mute);text-transform:uppercase}
 table.hist td.gap{color:var(--red);font-weight:700}
@@ -90,7 +113,7 @@ table.hist tr.ev-help td{background:#fdecec}table.hist tr.ev-admin_contact td{ba
 </style>
 </head>
 <body>
-<header><div class="in">
+<header><button type="button" id="adminBtn" class="tvonly">Admin view</button><div class="in">
  <div><div class="unit">Geomatics Services Division – Safety Control Center</div><h1 id="appTitle">Journey Management · Admin</h1></div>
  <div class="stats" id="stats" hidden>
   <div class="stat" id="stHelp"><b id="sHelp">–</b><span>SOS</span></div>
@@ -130,6 +153,7 @@ table.hist tr.ev-help td{background:#fdecec}table.hist tr.ev-admin_contact td{ba
   <button type="button" id="mapBtn" aria-pressed="true">Hide map</button>
   <button type="button" id="csv">Export Excel</button>
   <button type="button" id="csvHist">Export history</button>
+  <button type="button" id="tvBtn">Dashboard view</button>
   <button type="button" id="logout">Sign out</button>
  </section>
  <section class="card" id="mapCard">
@@ -170,7 +194,7 @@ const C=window.JM_CONFIG||{};
 const $=id=>document.getElementById(id);
 const BASE=(C.url||'').replace(/\/$/,'');
 const OK_EVERY=2*3600000, OK_GRACE=10*60000, REFRESH=15000;
-const BUILD='2026-12-29h';   // change on every release: open admin pages then load the new version by themselves
+const BUILD='2026-12-29i';   // change on every release: open admin pages then load the new version by themselves
 const ss={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const pad=n=>String(n).padStart(2,'0');
@@ -230,8 +254,8 @@ async function load(){
  const q='/rest/v1/trips?select=id,crew,driver,phone,thuraya,plate,door_no,passengers,location,swo,supervisor,expected_out,check_in,check_out,closed_by,in_lat,in_lng,in_acc,out_lat,out_lng,out_acc,last_ok_at,help_at,help_lat,help_lng,help_acc,help_ack_at,help_ack_by,chk_car,chk_charger,chk_survival,last_contact_via,last_contact_by,last_contact_note'
   +'&or=(check_out.is.null,and(check_in.gte.'+encodeURIComponent(f.toISOString())+',check_in.lt.'+encodeURIComponent(t.toISOString())+'))'
   +'&order=check_in.desc&limit=3000';
- try{rows=await api(q)||[];$('upd').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · refreshes every 15 s';render();alertCheck()}
- catch(x){$('upd').textContent='Could not load: '+x.message}
+ try{rows=await api(q)||[];lastLoad=Date.now();$('upd').classList.remove('stale');$('upd').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · refreshes every 15 s';render();alertCheck()}
+ catch(x){$('upd').textContent='Could not load: '+x.message+(lastLoad?' · data shown is from '+new Date(lastLoad).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'')}
 }
 
 function locLinks(r){
@@ -255,18 +279,20 @@ function render(){
  drawMap(open,now);
  if(!list.length){$('list').innerHTML='<p class="empty">'+(view==='in'?'No vehicles in the field right now.':'No trips in this period.')+'</p>';return}
  const H=['Status','Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Checklist','Last Contact','Check out','Duration','Map',''];
- $('list').innerHTML='<div class="scroll"><table class="stack"><thead><tr>'+H.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+list.map(r=>{
+const ft=x=>tv&&x&&new Date(x).toDateString()===new Date(now).toDateString()?clock(x):fmt(x);
+ const K=tv?H.map((h,i)=>TVC.includes(h)?i:-1).filter(i=>i>=0):H.map((h,i)=>i);
+ $('list').innerHTML='<div class="scroll"><table class="stack"><thead><tr>'+K.map(i=>'<th>'+H[i]+'</th>').join('')+'</tr></thead><tbody>'+list.map(r=>{
   const s=st(r),d=(r.check_out?new Date(r.check_out):now)-new Date(r.check_in);
   let pill=PILL[s];
   if(r.help_at&&r.help_ack_at)pill+=' <span class="pill ack" title="Acknowledged by '+esc(r.help_ack_by)+'">SOS '+clock(r.help_at)+' ✓</span>';
   const ok=(r.last_ok_at?clock(r.last_ok_at)+viaTxt(r):'<span class="muted">none yet</span>')+(r.check_out?'':' <span class="muted">('+dur(now-lastSign(r))+' ago)</span>');
   const act='<button data-hist="'+esc(r.id)+'">History</button> '+(r.check_out?'':(s==='help'?'<button class="danger" data-ack="'+esc(r.id)+'">Acknowledge</button> ':'')+'<button data-log="'+esc(r.id)+'">Log contact</button> <button data-id="'+esc(r.id)+'">Check out</button>');
-  const c=[pill,esc(r.crew),esc(r.plate),esc(r.door_no),esc(r.driver),'<a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>',r.thuraya?'<a href="'+esc(telHref(r.thuraya))+'">'+esc(r.thuraya)+'</a>':'',esc(r.location),esc(r.swo),esc(r.supervisor),esc(r.passengers),fmt(r.check_in),fmt(r.expected_out),chkCell(r),ok,r.check_out?fmt(r.check_out)+(r.closed_by==='admin'?' <span class="muted">(admin)</span>':''):'',dur(d),locLinks(r),act];
-  return '<tr class="'+(s==='help'||s==='nook'||s==='late'?s:'')+'">'+c.map((v,i)=>'<td data-l="'+esc(H[i])+'"'+(i===10?' class="pax"':'')+'>'+v+'</td>').join('')+'</tr>'}).join('')+'</tbody></table></div>';
+  const c=[pill,esc(r.crew),esc(r.plate),esc(r.door_no),esc(r.driver),'<a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>',r.thuraya?'<a href="'+esc(telHref(r.thuraya))+'">'+esc(r.thuraya)+'</a>':'',esc(r.location),esc(r.swo),esc(r.supervisor),esc(r.passengers),ft(r.check_in),ft(r.expected_out),chkCell(r),ok,r.check_out?fmt(r.check_out)+(r.closed_by==='admin'?' <span class="muted">(admin)</span>':''):'',dur(d),locLinks(r),act];
+  return '<tr class="'+(s==='help'||s==='nook'||s==='late'?s:'')+'">'+K.map(i=>'<td data-l="'+esc(H[i])+'"'+(i===10?' class="pax"':'')+'>'+c[i]+'</td>').join('')+'</tr>'}).join('')+'</tbody></table></div>';
 }
 
 // ---------- map ----------
-let map=null,layer=null,fitted=false;
+let map=null,layer=null,fitted=false,fitKey='';
 function drawMap(open,now){
  if($('mapCard').hidden)return;
  if(!window.L){$('map').innerHTML='<p class="empty">Map could not load on this network. Use the In / SOS / Out links in the table.</p>';return}
@@ -279,11 +305,13 @@ function drawMap(open,now){
   const lat=useHelp?r.help_lat:r.in_lat,lng=useHelp?r.help_lng:r.in_lng;
   if(!num(lat)||!num(lng))continue;
   const col=s==='help'?'#c62828':(s==='nook'||s==='late')?'#b45309':'#00a3e0';
-  const m=L.circleMarker([lat,lng],{radius:s==='help'?11:8,color:'#fff',weight:2,fillColor:col,fillOpacity:1}).addTo(layer);
+  const m=L.circleMarker([lat,lng],{radius:(s==='help'?11:8)*(tv?1.6:1),color:'#fff',weight:2,fillColor:col,fillOpacity:1,className:(s==='help'||s==='nook')?'blink':''}).addTo(layer);
   m.bindPopup('<b>Crew '+esc(r.crew)+'</b> · '+esc(r.plate)+'<br>'+esc(r.driver)+' · <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a><br>'+(useHelp?'SOS at '+clock(r.help_at):'Check In at '+clock(r.check_in))+'<br><a target="_blank" rel="noopener" href="'+gmap(lat,lng)+'">Open in Google Maps</a>');
   pts.push([lat,lng]);
  }
- if(pts.length&&!fitted){map.fitBounds(pts,{padding:[30,30],maxZoom:12});fitted=true}
+ const key=pts.map(p=>p.join(',')).sort().join('|');
+ if(pts.length&&(!fitted||(tv&&key!==fitKey))){map.fitBounds(pts,{padding:[40,40],maxZoom:12});fitted=true}
+ fitKey=key;
  setTimeout(()=>map.invalidateSize(),50);
 }
 $('mapBtn').onclick=()=>{const hide=!$('mapCard').hidden;$('mapCard').hidden=hide;$('mapBtn').textContent=hide?'Show map':'Hide map';ls.set('jm_map',hide?'0':'1');if(!hide)render()};
@@ -307,7 +335,7 @@ function alertCheck(){
  for(const r of noOk){const k='o'+r.id+lastSign(r);if(!seen.has(k)){seen.add(k);notify('No contact: Crew '+r.crew+' · '+r.plate,'Last sign '+dur(now-lastSign(r))+' ago · '+r.phone)}}
  ss.set('jm_seen',[...seen].slice(-500));
  if(help.length&&soundOn)startAlarm();else stopAlarm();
- document.title=help.length?'⚠ SOS ('+help.length+') · Journey Admin':noOk.length?'('+noOk.length+') No contact · Journey Admin':'Journey Management · Admin';
+ const TT=tv?'Journey Dashboard':'Journey Admin';document.title=help.length?'⚠ SOS ('+help.length+') · '+TT:noOk.length?'('+noOk.length+') No contact · '+TT:'Journey Management · '+(tv?'Dashboard':'Admin');
  const box=[];
  if(!soundOn)box.push('<div class="alert sound"><span class="grow">Turn on sound and pop-up alerts for SOS and missed contact updates on this computer.</span><button class="pri" id="soundBtn">Turn on alerts</button></div>');
  for(const r of help)box.push('<div class="alert help"><span class="grow">SOS — Crew '+esc(r.crew)+' · '+esc(r.driver)+' · '+esc(r.plate)+' · <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>'+(r.thuraya?' · Thuraya <a href="'+esc(telHref(r.thuraya))+'">'+esc(r.thuraya)+'</a>':'')+' · since '+clock(r.help_at)+(num(r.help_lat)?' · <a target="_blank" rel="noopener" href="'+gmap(r.help_lat,r.help_lng)+'">location</a>':' · no location')+'</span><button data-ack="'+esc(r.id)+'">Acknowledge</button></div>');
@@ -512,6 +540,28 @@ $('forgot').onclick=async()=>{
  await fetch(BASE+'/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify({email:em})}).catch(()=>{});
  $('loginErr').textContent='If this email is an admin, a reset link is on its way. Check your inbox.';
 };
+
+
+// ---------- Dashboard mode (wall screen) / Admin mode ----------
+const TVC=['Status','Crew','Plate','Assigned','Phone','Location','Check in','Expected out','Last Contact'];
+let tv=false,lastLoad=0;
+function setMode(on,save){
+ tv=!!on;document.body.classList.toggle('tv',tv);
+ if(save)ls.set('jm_mode',tv?'tv':'admin');
+ $('appTitle').textContent='Journey Management · '+(tv?'Dashboard':'Admin');
+ if(tv){view='in';document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==='in'));$('mapCard').hidden=false}
+ else if(ls.get('jm_map')==='0')$('mapCard').hidden=true;
+ tvZoom();fitKey='';if(rows.length){render();alertCheck()}
+ if(map)setTimeout(()=>map.invalidateSize(),80);
+}
+const qs=new URLSearchParams(location.search);
+setMode(qs.get('tv')==='1'?true:qs.get('tv')==='0'?false:ls.get('jm_mode')==='tv',qs.has('tv'));
+$('tvBtn').onclick=()=>setMode(true,true);
+$('adminBtn').onclick=()=>setMode(false,true);
+// scale the whole dashboard to the screen: designed for 1920 px wide, bigger screens zoom in
+function tvZoom(){const z=tv?Math.max(1,Math.min(3,innerWidth/1920)):1;document.documentElement.style.zoom=z===1?'':z;document.documentElement.style.setProperty('--z',z);if(map)setTimeout(()=>map.invalidateSize(),80)}
+addEventListener('resize',tvZoom);
+setInterval(()=>{if(lastLoad)$('upd').classList.toggle('stale',Date.now()-lastLoad>60000)},5000);
 
 function start(){$('login').hidden=true;$('app').hidden=false;$('stats').hidden=false;load();clearInterval(timer);timer=setInterval(load,REFRESH)}
 
