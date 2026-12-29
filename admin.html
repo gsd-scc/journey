@@ -58,6 +58,7 @@ tr.help td{background:#fdecec}tr.late td,tr.nook td{background:#fff8ec}
 td button{min-height:32px;font-size:13px;padding:0 10px}
 .locs a{display:inline-block;margin-inline-end:8px;font-weight:600;color:var(--dblue)}
 .muted{color:var(--mute);font-size:13px}
+.chkok{color:var(--dgreen);font-weight:700;font-size:13px;white-space:nowrap}.chkno{color:var(--red);font-weight:700;font-size:13px;white-space:nowrap}
 .empty{color:var(--mute);text-align:center;padding:30px 0}
 .err{color:var(--red);font-weight:600;min-height:1.2em;margin:0}
 .auth{max-width:380px;margin:40px auto;display:grid;gap:12px}
@@ -128,7 +129,7 @@ const C=window.JM_CONFIG||{};
 const $=id=>document.getElementById(id);
 const BASE=(C.url||'').replace(/\/$/,'');
 const OK_EVERY=2*3600000, OK_GRACE=10*60000, REFRESH=15000;
-const BUILD='2026-12-29b';   // change on every release: open admin pages then load the new version by themselves
+const BUILD='2026-12-29d';   // change on every release: open admin pages then load the new version by themselves
 const ss={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const pad=n=>String(n).padStart(2,'0');
@@ -185,7 +186,7 @@ const PILL={help:'<span class="pill help">Need help</span>',nook:'<span class="p
 // ---------- load + render ----------
 async function load(){
  const f=new Date($('from').value+'T00:00:00'),t=new Date($('to').value+'T00:00:00');t.setDate(t.getDate()+1);
- const q='/rest/v1/trips?select=id,crew,driver,phone,thuraya,plate,door_no,passengers,location,swo,supervisor,expected_out,check_in,check_out,closed_by,in_lat,in_lng,in_acc,out_lat,out_lng,out_acc,last_ok_at,help_at,help_lat,help_lng,help_acc,help_ack_at,help_ack_by'
+ const q='/rest/v1/trips?select=id,crew,driver,phone,thuraya,plate,door_no,passengers,location,swo,supervisor,expected_out,check_in,check_out,closed_by,in_lat,in_lng,in_acc,out_lat,out_lng,out_acc,last_ok_at,help_at,help_lat,help_lng,help_acc,help_ack_at,help_ack_by,chk_car,chk_charger,chk_survival'
   +'&or=(check_out.is.null,and(check_in.gte.'+encodeURIComponent(f.toISOString())+',check_in.lt.'+encodeURIComponent(t.toISOString())+'))'
   +'&order=check_in.desc&limit=3000';
  try{rows=await api(q)||[];$('upd').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · refreshes every 15 s';render();alertCheck()}
@@ -212,14 +213,14 @@ function render(){
   .sort((a,b)=>(RANK[st(a)]-RANK[st(b)])||(new Date(b.check_in)-new Date(a.check_in)));
  drawMap(open,now);
  if(!list.length){$('list').innerHTML='<p class="empty">'+(view==='in'?'No vehicles in the field right now.':'No trips in this period.')+'</p>';return}
- const H=['Status','Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Last Contact','Check out','Duration','Map',''];
+ const H=['Status','Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Checklist','Last Contact','Check out','Duration','Map',''];
  $('list').innerHTML='<div class="scroll"><table class="stack"><thead><tr>'+H.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+list.map(r=>{
   const s=st(r),d=(r.check_out?new Date(r.check_out):now)-new Date(r.check_in);
   let pill=PILL[s];
   if(r.help_at&&r.help_ack_at)pill+=' <span class="pill ack" title="Acknowledged by '+esc(r.help_ack_by)+'">SOS '+clock(r.help_at)+' ✓</span>';
   const ok=r.check_out?'':(r.last_ok_at?clock(r.last_ok_at):'<span class="muted">none yet</span>')+' <span class="muted">('+dur(now-lastSign(r))+' ago)</span>';
   const act=r.check_out?'':(s==='help'?'<button class="danger" data-ack="'+esc(r.id)+'">Acknowledge</button> ':'')+'<button data-id="'+esc(r.id)+'">Check out</button>';
-  const c=[pill,esc(r.crew),esc(r.plate),esc(r.door_no),esc(r.driver),'<a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>',r.thuraya?'<a href="'+esc(telHref(r.thuraya))+'">'+esc(r.thuraya)+'</a>':'',esc(r.location),esc(r.swo),esc(r.supervisor),esc(r.passengers),fmt(r.check_in),fmt(r.expected_out),ok,r.check_out?fmt(r.check_out)+(r.closed_by==='admin'?' <span class="muted">(admin)</span>':''):'',dur(d),locLinks(r),act];
+  const c=[pill,esc(r.crew),esc(r.plate),esc(r.door_no),esc(r.driver),'<a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>',r.thuraya?'<a href="'+esc(telHref(r.thuraya))+'">'+esc(r.thuraya)+'</a>':'',esc(r.location),esc(r.swo),esc(r.supervisor),esc(r.passengers),fmt(r.check_in),fmt(r.expected_out),chkCell(r),ok,r.check_out?fmt(r.check_out)+(r.closed_by==='admin'?' <span class="muted">(admin)</span>':''):'',dur(d),locLinks(r),act];
   return '<tr class="'+(s==='help'||s==='nook'||s==='late'?s:'')+'">'+c.map((v,i)=>'<td data-l="'+esc(H[i])+'"'+(i===10?' class="pax"':'')+'>'+v+'</td>').join('')+'</tr>'}).join('')+'</tbody></table></div>';
 }
 
@@ -295,13 +296,20 @@ $('q').oninput=render;
 $('alertH').onchange=()=>{ls.set('jm_alertH',$('alertH').value);render();alertCheck()};
 $('from').onchange=load;$('to').onchange=load;
 
+// Pre-trip checklist ticked by the crew at Check In
+function chkCell(r){
+ const items=[['chk_car','Car'],['chk_charger','Charger'],['chk_survival','Survival']];
+ if(items.every(([k])=>r[k]==null))return '<span class="muted">not recorded</span>';
+ return items.map(([k,l])=>r[k]?'<span class="chkok">✓ '+l+'</span>':'<span class="chkno">✗ '+l+'</span>').join(' ');
+}
 $('csv').onclick=()=>{
- const H=['Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Last Contact','Need help at','Help acknowledged','Check out','Duration (min)','Closed by','Check-in lat','Check-in lng','Help lat','Help lng','Check-out lat','Check-out lng'];
+ const H=['Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Car condition','Mobile charger','Survival equipment','Last Contact','Need help at','Help acknowledged','Check out','Duration (min)','Closed by','Check-in lat','Check-in lng','Help lat','Help lng','Check-out lat','Check-out lng'];
  // Cells starting with = + - @ get a leading ' so Excel never runs them as formulas
  const c=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
  const t=v=>v?new Date(v).toLocaleString('sv-SE').slice(0,16):'';
  const g=v=>num(v)?v.toFixed(6):'';
- const body=rows.slice().sort((a,b)=>new Date(a.check_in)-new Date(b.check_in)).map(r=>[r.crew,r.plate,r.door_no,r.driver,r.phone,r.thuraya,r.location,r.swo,r.supervisor,r.passengers,t(r.check_in),t(r.expected_out),t(r.last_ok_at),t(r.help_at),r.help_ack_at?t(r.help_ack_at)+' '+(r.help_ack_by||''):'',t(r.check_out),r.check_out?Math.round((new Date(r.check_out)-new Date(r.check_in))/60000):'',r.closed_by,g(r.in_lat),g(r.in_lng),g(r.help_lat),g(r.help_lng),g(r.out_lat),g(r.out_lng)].map(c).join(','));
+ const yn=v=>v==null?'':v?'Yes':'No';
+ const body=rows.slice().sort((a,b)=>new Date(a.check_in)-new Date(b.check_in)).map(r=>[r.crew,r.plate,r.door_no,r.driver,r.phone,r.thuraya,r.location,r.swo,r.supervisor,r.passengers,t(r.check_in),t(r.expected_out),yn(r.chk_car),yn(r.chk_charger),yn(r.chk_survival),t(r.last_ok_at),t(r.help_at),r.help_ack_at?t(r.help_ack_at)+' '+(r.help_ack_by||''):'',t(r.check_out),r.check_out?Math.round((new Date(r.check_out)-new Date(r.check_in))/60000):'',r.closed_by,g(r.in_lat),g(r.in_lng),g(r.help_lat),g(r.help_lng),g(r.out_lat),g(r.out_lng)].map(c).join(','));
  const blob=new Blob(['\ufeff'+[H.map(c).join(','),...body].join('\r\n')],{type:'text/csv'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='trips_'+$('from').value+'_'+$('to').value+'.csv';document.body.append(a);a.click();a.remove();
 };
