@@ -46,6 +46,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.btn:focus-visib
 .err{color:var(--red);font-weight:600;margin:0;min-height:1.2em;font-size:15px}
 .note{margin:0;font-size:14px;color:var(--mute)}
 .req{color:var(--red)}
+.chk{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0;display:grid;gap:4px}
+.chk legend{font-weight:700;color:var(--ink);padding:0 4px;font-size:15px}
+.chk label{display:flex;align-items:flex-start;gap:12px;min-height:48px;padding:10px 4px;font-size:16px;color:var(--ink);cursor:pointer;border-radius:8px}
+.chk label+label{border-top:1px solid var(--line)}
+.chk input{width:26px;height:26px;min-height:0;flex:0 0 26px;margin:1px 0 0;padding:0;accent-color:var(--dgreen)}
+.chk small{display:block;font-weight:400;color:var(--mute);font-size:13px;margin-top:2px}
+.chk label.miss{background:#fdecec;color:var(--red)}
 .status{display:inline-block;background:var(--blue);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}
 .status.done{background:var(--dgreen)}
 .status.late{background:var(--amber)}
@@ -113,6 +120,11 @@ dialog::backdrop{background:#0b1b33b3}
   <label><span><span data-t="f_expected">Expected Check-out</span> <span class="req">*</span></span><input id="expected" type="datetime-local"></label>
   <div class="chips"><button type="button" data-h="2">+2 h</button><button type="button" data-h="4">+4 h</button><button type="button" data-h="8">+8 h</button><button type="button" data-h="10">+10 h</button><button type="button" data-h="12">+12 h</button></div>
   <label><span data-t="f_passengers">Passengers</span><textarea id="passengers" maxlength="300" data-tp="ph_passengers" placeholder="One name per line"></textarea></label>
+  <fieldset class="chk" id="chkBox"><legend><span data-t="chk_title">Pre-trip checklist</span> <span class="req">*</span></legend>
+   <label><input type="checkbox" id="chk_car" autocomplete="off"><span data-t="chk_car">Car condition checked</span></label>
+   <label><input type="checkbox" id="chk_charger" autocomplete="off"><span data-t="chk_charger">Mobile charger</span></label>
+   <label><input type="checkbox" id="chk_survival" autocomplete="off"><span><span data-t="chk_survival">Survival equipment</span><small data-t="chk_survival_d">Water, food, sand mats, jumper cables, air pump</small></span></label>
+  </fieldset>
   <p class="err" id="inErr" role="alert"></p>
   <div class="banner help" id="locBox" hidden role="alert"><b data-t="loc_off">Turn on location to check in.</b><p class="note" style="margin:6px 0 0;color:inherit" data-t="loc_ios"></p><p class="note" style="margin:4px 0 0;color:inherit" data-t="loc_and"></p><p class="note" style="margin:4px 0 0;color:inherit" data-t="loc_app"></p><p class="note" style="margin:4px 0 0;color:inherit" data-t="loc_again"></p></div>
   <button class="pri" type="submit" id="inBtn" data-t="checkin">Check In</button>
@@ -162,7 +174,7 @@ const C=window.JM_CONFIG||{};
 const $=id=>document.getElementById(id);
 const OK_EVERY=2*3600000;   // crews press "Update Contact" every 2 hours
 const SCC='013-875-4075';
-const BUILD='2026-12-29c';   // change on every release: phones then load the new page by themselves
+const BUILD='2026-12-29d';   // change on every release: phones then load the new page by themselves
 const F=['crew','plate','door_no','driver','phone','thuraya','location','swo','supervisor','passengers'];
 
 // ---------- language ----------
@@ -181,6 +193,7 @@ const T={
   out_title:'Check out now?',out_yes:'Yes, check out',
   q_waiting:'No signal: {n} saved on this phone. It will be sent automatically when the signal returns.',q_one:'1 action',q_many:'{n} actions',
   due_title:'Update Contact now',due_txt:'No contact for {t}. Press the button so the Control Center knows you are safe.',remind_on:'Reminders are on: this phone will alert you when Update Contact is due.',remind_off:'Get an alert on this phone when Update Contact is due, even when the phone is locked.',remind_btn:'Turn on reminders',remind_denied:'Notifications are blocked for this page. Allow them in the phone settings to get reminders.',remind_ios:'For reminders on iPhone: tap Share → Add to Home Screen, then open Journey Management from the new icon and use it from there.',remind_none:'This browser cannot show reminders. Open the link in Safari (iPhone) or Chrome (Android).',remind_wait:'Reminders are not ready yet. Try again in a few minutes.',
+  chk_title:'Pre-trip checklist',chk_car:'Car condition checked',chk_charger:'Mobile charger',chk_survival:'Survival equipment',chk_survival_d:'Water, food, sand mats, jumper cables, air pump',m_chk:'Tick the pre-trip checklist: ',
   m_fill:'Please fill: ',m_phone:'Phone number looks too short.',m_exp:'Expected Check-out must be later than now (within 7 days).',
   m_dup:'This vehicle is already checked in. Check out first, or call the Control Center if that trip was opened on another phone.',
   m_noloc:'Location not available — sent without it.',m_net:'Could not reach the server ({e}). Check your signal.',retry:'Try again',
@@ -202,6 +215,7 @@ const T={
   out_title:'تسجيل الخروج الآن؟',out_yes:'نعم، Check Out',
   q_waiting:'لا توجد تغطية: {n} محفوظة على الجوال وستُرسل تلقائياً عند عودة التغطية.',q_one:'عملية واحدة',q_many:'{n} عمليات',
   due_title:'حدّث التواصل الآن',due_txt:'لا يوجد تواصل منذ {t}. اضغط الزر ليعرف مركز التحكم أنك بخير.',remind_on:'التنبيهات مفعّلة: سينبهك هذا الجوال عند حلول وقت تحديث التواصل.',remind_off:'فعّل التنبيه على هذا الجوال عند حلول وقت تحديث التواصل، حتى وهو مقفل.',remind_btn:'تفعيل التنبيهات',remind_denied:'الإشعارات محظورة لهذه الصفحة. اسمح بها من إعدادات الجوال لتصلك التنبيهات.',remind_ios:'لتصلك التنبيهات على الآيفون: اضغط مشاركة ← إضافة إلى الشاشة الرئيسية، ثم افتح Journey Management من الأيقونة الجديدة واستخدمه منها.',remind_none:'هذا المتصفح لا يدعم التنبيهات. افتح الرابط في Safari (آيفون) أو Chrome (أندرويد).',remind_wait:'التنبيهات غير جاهزة بعد. حاول بعد دقائق.',
+  chk_title:'فحص ما قبل الرحلة',chk_car:'تم فحص حالة السيارة',chk_charger:'شاحن الجوال',chk_survival:'معدات النجاة',chk_survival_d:'ماء، أكل، ساند مات، كيبل اشتراك، منفاخ هواء',m_chk:'أكمل فحص ما قبل الرحلة: ',
   m_fill:'يرجى تعبئة: ',m_phone:'رقم الجوال قصير جداً.',m_exp:'وقت العودة المتوقع يجب أن يكون بعد الآن وخلال 7 أيام.',
   m_dup:'هذه المركبة مسجّلة في الميدان. سجّل Check Out أولاً، أو اتصل بمركز التحكم إذا فُتحت الرحلة من جوال آخر.',
   m_noloc:'الموقع غير متاح — أُرسل بدونه.',m_net:'تعذّر الوصول إلى الخادم ({e}). تحقق من التغطية.',retry:'إعادة المحاولة',
@@ -367,6 +381,7 @@ function showForm(){
  const p=store.get('jm_profile')||{};
  F.forEach(k=>$(k).value=p[k]||'');
  $('expected').value='';$('inErr').textContent='';$('locBox').hidden=true;dueAlert(1);
+ resetChk();
  show('inView');
 }
 
@@ -404,6 +419,12 @@ function showTrip(){
 }
 
 // ---------- actions ----------
+// ---------- pre-trip checklist: empty every time, never remembered ----------
+const CHK=['chk_car','chk_charger','chk_survival'];
+function resetChk(){CHK.forEach(k=>{$(k).checked=false;$(k).closest('label').classList.remove('miss')})}
+CHK.forEach(k=>$(k).addEventListener('change',()=>{if($(k).checked)$(k).closest('label').classList.remove('miss')}));
+addEventListener('pageshow',e=>{if(e.persisted)resetChk()});
+
 $('inForm').addEventListener('submit',async e=>{
  e.preventDefault();
  if(C.paused)return showForm();
@@ -414,6 +435,8 @@ $('inForm').addEventListener('submit',async e=>{
  const exp=$('expected').value?new Date($('expected').value):null;
  if(!exp||isNaN(exp)){$('inErr').textContent=t('m_fill')+t('f_expected');$('expected').focus();return}
  if(exp<Date.now()-5*60000||exp>Date.now()+7*86400000){$('inErr').textContent=t('m_exp');$('expected').focus();return}
+ const chMiss=CHK.filter(k=>!$(k).checked);CHK.forEach(k=>$(k).closest('label').classList.toggle('miss',!$(k).checked));
+ if(chMiss.length){$('inErr').textContent=t('m_chk')+chMiss.map(k=>t(k)).join(lang==='ar'?'، ':', ');$(chMiss[0]).focus();return}
  store.set('jm_profile',v);
  $('inBtn').disabled=true;$('inErr').textContent='';
  try{if('Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})}catch(e){}
@@ -424,12 +447,13 @@ $('inForm').addEventListener('submit',async e=>{
  $('locBox').hidden=true;
  trip={...v,crew:v.crew.toUpperCase(),plate:v.plate.toUpperCase(),swo:v.swo.toUpperCase(),door_no:v.door_no.toUpperCase(),expected_out:exp.toISOString(),check_in:new Date().toISOString(),check_out:null,pending:true};
  try{
-  const r=await send('check_in',{p_crew:v.crew,p_driver:v.driver,p_phone:v.phone,p_thuraya:v.thuraya,p_plate:v.plate,p_passengers:v.passengers,p_location:v.location,p_swo:v.swo,p_supervisor:v.supervisor,p_door:v.door_no,p_expected:exp.toISOString(),p_lat:loc&&loc.lat,p_lng:loc&&loc.lng,p_acc:loc&&loc.acc});
+  const r=await send('check_in',{p_crew:v.crew,p_driver:v.driver,p_phone:v.phone,p_thuraya:v.thuraya,p_plate:v.plate,p_passengers:v.passengers,p_location:v.location,p_swo:v.swo,p_supervisor:v.supervisor,p_door:v.door_no,p_expected:exp.toISOString(),p_lat:loc&&loc.lat,p_lng:loc&&loc.lng,p_acc:loc&&loc.acc,p_chk_car:true,p_chk_charger:true,p_chk_survival:true});
+  resetChk();
   showTrip();
   if(!loc)$('outErr').textContent=t('m_noloc');
  }catch(x){
   trip=null;store.del('jm_trip');
-  $('inErr').textContent=/OPEN_TRIP_EXISTS/.test(x.message)?t('m_dup'):/BAD_EXPECTED/.test(x.message)?t('m_exp'):t('m_fail',{e:x.message});
+  $('inErr').textContent=/OPEN_TRIP_EXISTS/.test(x.message)?t('m_dup'):/CHECKLIST_REQUIRED/.test(x.message)?t('m_chk')+[t('chk_car'),t('chk_charger'),t('chk_survival')].join(lang==='ar'?'، ':', '):/BAD_EXPECTED/.test(x.message)?t('m_exp'):t('m_fail',{e:x.message});
  }
  $('inBtn').disabled=false;
 });
