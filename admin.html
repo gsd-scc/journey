@@ -64,6 +64,18 @@ td button{min-height:32px;font-size:13px;padding:0 10px}
 #logDlg .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #logDlg .err{color:var(--red);font-size:14px;min-height:18px;margin:8px 0 0}
 .via{font-size:12px;color:var(--mute);white-space:nowrap}
+#histDlg{border:0;border-radius:14px;padding:20px;width:min(980px,96vw);max-height:88vh;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#histDlg::backdrop{background:rgba(0,0,0,.45)}
+#histDlg .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.hhead{margin-bottom:10px;line-height:1.5}
+table.hist{width:100%;border-collapse:collapse;font-size:14px}
+table.hist th,table.hist td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+table.hist th{font-size:12px;color:var(--mute);text-transform:uppercase}
+table.hist td.gap{color:var(--red);font-weight:700}
+table.hist tr.ev-help td{background:#fdecec}table.hist tr.ev-admin_contact td{background:#eef6ff}
+.src{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap}.src.crew{background:#e7f6ea;color:var(--dgreen)}.src.admin{background:#e6eefc;color:var(--dblue)}
+#printArea{display:none}
+@media print{body{background:#fff}body>*:not(#printArea){display:none!important}#printArea{display:block;color:#000}#printArea a{color:#000;text-decoration:none}#printArea .muted{color:#444}table.hist th,table.hist td{border-bottom:1px solid #999}}
 .locs a{display:inline-block;margin-inline-end:8px;font-weight:600;color:var(--dblue)}
 .muted{color:var(--mute);font-size:13px}
 .chkok{color:var(--dgreen);font-weight:700;font-size:13px;white-space:nowrap}.chkno{color:var(--red);font-weight:700;font-size:13px;white-space:nowrap}
@@ -117,6 +129,7 @@ td button{min-height:32px;font-size:13px;padding:0 10px}
   <label title="Used only for trips without an Expected Check-out">Alert after (h)<input id="alertH" type="number" min="1" max="72" style="width:90px"></label>
   <button type="button" id="mapBtn" aria-pressed="true">Hide map</button>
   <button type="button" id="csv">Export CSV</button>
+  <button type="button" id="csvHist">Export history</button>
   <button type="button" id="logout">Sign out</button>
  </section>
  <section class="card" id="mapCard">
@@ -141,6 +154,12 @@ td button{min-height:32px;font-size:13px;padding:0 10px}
   <div class="btns"><button type="button" id="logCancel">Cancel</button><button type="submit" class="pri" id="logSave">Save contact</button></div>
  </form>
 </dialog>
+<dialog id="histDlg" aria-labelledby="histT">
+ <h3 id="histT" style="margin:0 0 8px;font-size:18px">Trip history</h3>
+ <div id="histBody"></div>
+ <div class="btns"><button type="button" id="histPrint">Print / Save PDF</button><button type="button" class="pri" id="histClose">Close</button></div>
+</dialog>
+<div id="printArea"></div>
 </main>
 
 <script src="config.js"></script>
@@ -151,7 +170,7 @@ const C=window.JM_CONFIG||{};
 const $=id=>document.getElementById(id);
 const BASE=(C.url||'').replace(/\/$/,'');
 const OK_EVERY=2*3600000, OK_GRACE=10*60000, REFRESH=15000;
-const BUILD='2026-12-29f';   // change on every release: open admin pages then load the new version by themselves
+const BUILD='2026-12-29g';   // change on every release: open admin pages then load the new version by themselves
 const ss={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const pad=n=>String(n).padStart(2,'0');
@@ -241,7 +260,7 @@ function render(){
   let pill=PILL[s];
   if(r.help_at&&r.help_ack_at)pill+=' <span class="pill ack" title="Acknowledged by '+esc(r.help_ack_by)+'">SOS '+clock(r.help_at)+' ✓</span>';
   const ok=(r.last_ok_at?clock(r.last_ok_at)+viaTxt(r):'<span class="muted">none yet</span>')+(r.check_out?'':' <span class="muted">('+dur(now-lastSign(r))+' ago)</span>');
-  const act=r.check_out?'':(s==='help'?'<button class="danger" data-ack="'+esc(r.id)+'">Acknowledge</button> ':'')+'<button data-log="'+esc(r.id)+'">Log contact</button> <button data-id="'+esc(r.id)+'">Check out</button>';
+  const act='<button data-hist="'+esc(r.id)+'">History</button> '+(r.check_out?'':(s==='help'?'<button class="danger" data-ack="'+esc(r.id)+'">Acknowledge</button> ':'')+'<button data-log="'+esc(r.id)+'">Log contact</button> <button data-id="'+esc(r.id)+'">Check out</button>');
   const c=[pill,esc(r.crew),esc(r.plate),esc(r.door_no),esc(r.driver),'<a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>',r.thuraya?'<a href="'+esc(telHref(r.thuraya))+'">'+esc(r.thuraya)+'</a>':'',esc(r.location),esc(r.swo),esc(r.supervisor),esc(r.passengers),fmt(r.check_in),fmt(r.expected_out),chkCell(r),ok,r.check_out?fmt(r.check_out)+(r.closed_by==='admin'?' <span class="muted">(admin)</span>':''):'',dur(d),locLinks(r),act];
   return '<tr class="'+(s==='help'||s==='nook'||s==='late'?s:'')+'">'+c.map((v,i)=>'<td data-l="'+esc(H[i])+'"'+(i===10?' class="pax"':'')+'>'+v+'</td>').join('')+'</tr>'}).join('')+'</tbody></table></div>';
 }
@@ -335,7 +354,72 @@ $('logForm').addEventListener('submit',async e=>{
  }
 });
 
+// ---------- Trip history: every event of a trip, for documentation ----------
+const EV={check_in:'Check In',ok:'Update Contact',admin_contact:'Log contact',help:'SOS',help_ack:'SOS acknowledged',check_out:'Check Out',last:'Last contact'};
+const SIGN=new Set(['check_in','ok','admin_contact','help']);
+function evList(r,evs){
+ const L=(evs||[]).map(e=>({kind:e.kind,at:e.at,src:(e.kind==='admin_contact'||e.kind==='help_ack'||(e.kind==='check_out'&&e.via==='Admin'))?'Admin':'Crew',
+   via:e.kind==='ok'?'App':(e.kind==='check_out'||e.kind==='help_ack')?'':(e.via||''),by:e.by_email||'',note:e.note||'',lat:e.lat,lng:e.lng}));
+ const has=k=>L.some(e=>e.kind===k);
+ const legacy=!L.length;
+ if(!has('check_in'))L.push({kind:'check_in',at:r.check_in,src:'Crew',via:'',by:'',note:'',lat:r.in_lat,lng:r.in_lng});
+ if(r.help_at&&!has('help'))L.push({kind:'help',at:r.help_at,src:'Crew',via:'',by:'',note:'',lat:r.help_lat,lng:r.help_lng});
+ if(r.help_ack_at&&!has('help_ack'))L.push({kind:'help_ack',at:r.help_ack_at,src:'Admin',via:'',by:r.help_ack_by||'',note:''});
+ if(r.last_ok_at&&!has('ok')&&!has('admin_contact'))L.push({kind:'last',at:r.last_ok_at,src:r.last_contact_by?'Admin':'Crew',via:r.last_contact_via||'App',by:r.last_contact_by||'',note:r.last_contact_note||''});
+ if(r.check_out&&!has('check_out'))L.push({kind:'check_out',at:r.check_out,src:r.closed_by==='admin'?'Admin':'Crew',via:'',by:'',note:'',lat:r.out_lat,lng:r.out_lng});
+ L.sort((a,b)=>new Date(a.at)-new Date(b.at));
+ let prev=null;
+ for(const e of L){e.gap=prev?new Date(e.at)-new Date(prev):null;e.long=!legacy&&e.gap!=null&&e.gap>2*3600000;if(SIGN.has(e.kind)||e.kind==='last'||e.kind==='check_out')prev=e.at}
+ L.legacy=legacy;return L;
+}
+async function fetchEvents(ids){
+ const out={};
+ for(let i=0;i<ids.length;i+=60){
+  const part=ids.slice(i,i+60);
+  const ev=await api('/rest/v1/trip_events?select=trip_id,kind,at,lat,lng,via,by_email,note&trip_id=in.('+part.join(',')+')&order=at.asc&limit=10000')||[];
+  for(const e of ev)(out[e.trip_id]=out[e.trip_id]||[]).push(e);
+ }
+ return out;
+}
+const fullT=t=>t?new Date(t).toLocaleString([], {day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+function histHTML(r,L){
+ const det=e=>[e.kind==='check_in'?chkCell(r):'',e.via&&e.kind!=='check_in'?esc(e.via):'',e.by?'by '+esc(e.by):'',e.note?'“'+esc(e.note)+'”':'',num(e.lat)&&num(e.lng)?'<a target="_blank" rel="noopener" href="'+gmap(e.lat,e.lng)+'">location '+e.lat.toFixed(5)+', '+e.lng.toFixed(5)+'</a>':''].filter(Boolean).join(' · ');
+ return '<div class="hhead"><b>Crew '+esc(r.crew)+'</b> · '+esc(r.plate)+' · '+esc(r.driver)+' · '+esc(r.phone)+'<br><span class="muted">'+esc(r.location||'')+(r.supervisor?' · Supervisor: '+esc(r.supervisor):'')+(r.swo?' · SWO '+esc(r.swo):'')+' · Check In '+fullT(r.check_in)+(r.check_out?' · Check Out '+fullT(r.check_out):' · still in the field')+'</span></div>'
+  +(L.legacy?'<p class="muted">Detailed log not available for this trip (it started before the log). Showing what the trip record holds.</p>':'')
+  +'<table class="hist"><thead><tr><th>Time</th><th>Event</th><th>Source</th><th>Details</th><th>Since previous</th></tr></thead><tbody>'
+  +L.map(e=>'<tr class="ev-'+e.kind+'"><td>'+fullT(e.at)+'</td><td><b>'+EV[e.kind]+(e.kind==='last'?' <span class="muted">(latest only)</span>':'')+'</b></td><td><span class="src '+e.src.toLowerCase()+'">'+e.src+'</span></td><td>'+det(e)+'</td><td'+(e.long?' class="gap"':'')+'>'+(e.gap==null?'':dur(e.gap)+(e.long?' ⚠':''))+'</td></tr>').join('')
+  +'</tbody></table><p class="muted pfoot">Printed '+fullT(new Date())+' · Geomatics Services Division – Safety Control Center · Journey Management</p>';
+}
+async function openHist(id){
+ const r=rows.find(x=>x.id===id);if(!r)return;
+ $('histBody').innerHTML='<p class="muted">Loading…</p>';$('histDlg').showModal();
+ try{const ev=await fetchEvents([r.id]);$('histBody').innerHTML=histHTML(r,evList(r,ev[r.id]))}
+ catch(x){$('histBody').innerHTML='<p class="err">Could not load history: '+esc(x.message)+'</p>'}
+}
+$('histClose').onclick=()=>$('histDlg').close();
+$('histPrint').onclick=()=>{$('printArea').innerHTML='<h2 style="margin:0 0 10px">Trip history · Journey Management</h2>'+$('histBody').innerHTML;$('histDlg').close();window.print();};
+document.body.append($('printArea'));
+$('csvHist').onclick=async()=>{
+ const b=$('csvHist');b.disabled=true;const old=b.textContent;b.textContent='Exporting…';
+ try{
+  const list=rows.slice().sort((a,c)=>new Date(a.check_in)-new Date(c.check_in));
+  const ev=await fetchEvents(list.map(r=>r.id));
+  const c=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const t=v=>v?new Date(v).toLocaleString('sv-SE').slice(0,16):'';
+  const g=v=>num(v)?v.toFixed(6):'';
+  const H=['Crew','Plate','Assigned','Phone','Trip check in','Event time','Event','Source','Method','By','Note','Lat','Lng','Minutes since previous','Over 2 h','Detailed log'];
+  const body=[];
+  for(const r of list)for(const e of evList(r,ev[r.id]))body.push([r.crew,r.plate,r.driver,r.phone,t(r.check_in),t(e.at),EV[e.kind],e.src,e.via,e.by,e.note,g(e.lat),g(e.lng),e.gap==null?'':Math.round(e.gap/60000),e.long?'Yes':'',L_leg(ev[r.id])].map(c).join(','));
+  const blob=new Blob(['\ufeff'+[H.map(c).join(','),...body].join('\r\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='trip_history_'+$('from').value+'_'+$('to').value+'.csv';document.body.append(a);a.click();a.remove();
+ }catch(x){alert('Could not export history: '+x.message)}
+ b.disabled=false;b.textContent=old;
+};
+const L_leg=evs=>evs&&evs.length?'Yes':'No (trip before the log)';
+
 document.addEventListener('click',async e=>{
+ const hb=e.target.closest('button[data-hist]');
+ if(hb){openHist(hb.dataset.hist);return}
  const lg=e.target.closest('button[data-log]');
  if(lg){openLog(lg.dataset.log);return}
  const a=e.target.closest('button[data-ack]');
@@ -398,7 +482,7 @@ async function checkUpdate(){
  try{
   const r=await fetch(location.pathname+'?build='+Date.now(),{cache:'no-store'});if(!r.ok)return;
   const m=(await r.text()).match(/const BUILD='([^']+)'/);
-  if(m&&m[1]!==BUILD&&!$('logDlg').open&&sessionStorage.getItem('jm_upd_admin')!==m[1]){sessionStorage.setItem('jm_upd_admin',m[1]);location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}
+  if(m&&m[1]!==BUILD&&!$('logDlg').open&&!$('histDlg').open&&sessionStorage.getItem('jm_upd_admin')!==m[1]){sessionStorage.setItem('jm_upd_admin',m[1]);location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}
  }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,600000);checkUpdate();
