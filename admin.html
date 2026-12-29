@@ -14,7 +14,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 header{background:var(--dblue);color:#fff}
 header .in{max-width:1500px;margin:0 auto;padding:14px 16px;display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:space-between}
-.unit{font-size:12px;font-weight:700;letter-spacing:.08em;color:#9fdcf5}
+.unit{font-size:12px;font-weight:700;letter-spacing:.02em;line-height:1.3;color:#9fdcf5}
 h1{margin:2px 0 0;font-size:clamp(22px,4.5vw,32px);line-height:1.1}
 .stripe{height:5px;background:linear-gradient(90deg,var(--blue),var(--green))}
 .stats{display:flex;gap:10px;flex-wrap:wrap}
@@ -70,10 +70,10 @@ td button{min-height:32px;font-size:13px;padding:0 10px}
 </head>
 <body>
 <header><div class="in">
- <div><div class="unit">GSD-SCC</div><h1 id="appTitle">Journey Management · Admin</h1></div>
+ <div><div class="unit">Geomatics Services Division – Safety Control Center</div><h1 id="appTitle">Journey Management · Admin</h1></div>
  <div class="stats" id="stats" hidden>
   <div class="stat" id="stHelp"><b id="sHelp">–</b><span>Need help</span></div>
-  <div class="stat" id="stNoOk"><b id="sNoOk">–</b><span>No "I'm OK" for 2 h</span></div>
+  <div class="stat" id="stNoOk"><b id="sNoOk">–</b><span>No contact for 2 h</span></div>
   <div class="stat" id="stLate"><b id="sLate">–</b><span>Overdue return</span></div>
   <div class="stat"><b id="sIn">–</b><span>In field now</span></div>
   <div class="stat"><b id="sToday">–</b><span>Trips today</span></div>
@@ -112,7 +112,7 @@ td button{min-height:32px;font-size:13px;padding:0 10px}
  </section>
  <section class="card" id="mapCard">
   <div class="maphead"><b>Last known location · vehicles in the field</b>
-   <div class="legend"><span><i class="dot" style="background:#c62828"></i>Need help</span><span><i class="dot" style="background:#b45309"></i>No "I'm OK" / overdue</span><span><i class="dot" style="background:#00a3e0"></i>In field</span></div></div>
+   <div class="legend"><span><i class="dot" style="background:#c62828"></i>Need help</span><span><i class="dot" style="background:#b45309"></i>No contact / overdue</span><span><i class="dot" style="background:#00a3e0"></i>In field</span></div></div>
   <div id="map"></div>
   <p class="muted" id="mapNote" style="margin:8px 0 0">Location is recorded only at Check In, Need Help and Check Out.</p>
  </section>
@@ -128,6 +128,7 @@ const C=window.JM_CONFIG||{};
 const $=id=>document.getElementById(id);
 const BASE=(C.url||'').replace(/\/$/,'');
 const OK_EVERY=2*3600000, OK_GRACE=10*60000, REFRESH=15000;
+const BUILD='2026-12-29a';   // change on every release: open admin pages then load the new version by themselves
 const ss={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const pad=n=>String(n).padStart(2,'0');
@@ -179,7 +180,7 @@ function state(r,now){
  return 'in';
 }
 const RANK={help:0,nook:1,late:2,in:3,out:4};
-const PILL={help:'<span class="pill help">Need help</span>',nook:'<span class="pill nook">No "I\'m OK"</span>',late:'<span class="pill late">Overdue</span>',in:'<span class="pill in">In field</span>',out:'<span class="pill out">Returned</span>'};
+const PILL={help:'<span class="pill help">Need help</span>',nook:'<span class="pill nook">No contact</span>',late:'<span class="pill late">Overdue</span>',in:'<span class="pill in">In field</span>',out:'<span class="pill out">Returned</span>'};
 
 // ---------- load + render ----------
 async function load(){
@@ -211,7 +212,7 @@ function render(){
   .sort((a,b)=>(RANK[st(a)]-RANK[st(b)])||(new Date(b.check_in)-new Date(a.check_in)));
  drawMap(open,now);
  if(!list.length){$('list').innerHTML='<p class="empty">'+(view==='in'?'No vehicles in the field right now.':'No trips in this period.')+'</p>';return}
- const H=['Status','Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Last "I\'m OK"','Check out','Duration','Map',''];
+ const H=['Status','Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Last Contact','Check out','Duration','Map',''];
  $('list').innerHTML='<div class="scroll"><table class="stack"><thead><tr>'+H.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+list.map(r=>{
   const s=st(r),d=(r.check_out?new Date(r.check_out):now)-new Date(r.check_in);
   let pill=PILL[s];
@@ -261,14 +262,14 @@ function alertCheck(){
  const help=open.filter(r=>state(r,now)==='help'),noOk=open.filter(r=>state(r,now)==='nook');
  // notify once per event
  for(const r of help){const k='h'+r.id+r.help_at;if(!seen.has(k)){seen.add(k);notify('NEED HELP: '+r.plate+' · '+r.crew,r.driver+' · '+r.phone+' · '+clock(r.help_at))}}
- for(const r of noOk){const k='o'+r.id+lastSign(r);if(!seen.has(k)){seen.add(k);notify('No "I\'m OK": '+r.plate+' · '+r.crew,'Last sign '+dur(now-lastSign(r))+' ago · '+r.phone)}}
+ for(const r of noOk){const k='o'+r.id+lastSign(r);if(!seen.has(k)){seen.add(k);notify('No contact: '+r.plate+' · '+r.crew,'Last sign '+dur(now-lastSign(r))+' ago · '+r.phone)}}
  ss.set('jm_seen',[...seen].slice(-500));
  if(help.length&&soundOn)startAlarm();else stopAlarm();
- document.title=help.length?'⚠ NEED HELP ('+help.length+') · Journey Admin':noOk.length?'('+noOk.length+') No "I\'m OK" · Journey Admin':'Journey Management · Admin';
+ document.title=help.length?'⚠ NEED HELP ('+help.length+') · Journey Admin':noOk.length?'('+noOk.length+') No contact · Journey Admin':'Journey Management · Admin';
  const box=[];
- if(!soundOn)box.push('<div class="alert sound"><span class="grow">Turn on sound and pop-up alerts for help requests and missed "I\'m OK" checks on this computer.</span><button class="pri" id="soundBtn">Turn on alerts</button></div>');
+ if(!soundOn)box.push('<div class="alert sound"><span class="grow">Turn on sound and pop-up alerts for help requests and missed contact updates on this computer.</span><button class="pri" id="soundBtn">Turn on alerts</button></div>');
  for(const r of help)box.push('<div class="alert help"><span class="grow">NEED HELP — '+esc(r.plate)+' · '+esc(r.crew)+' · '+esc(r.driver)+' · <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>'+(r.thuraya?' · Thuraya <a href="'+esc(telHref(r.thuraya))+'">'+esc(r.thuraya)+'</a>':'')+' · since '+clock(r.help_at)+(num(r.help_lat)?' · <a target="_blank" rel="noopener" href="'+gmap(r.help_lat,r.help_lng)+'">location</a>':' · no location')+'</span><button data-ack="'+esc(r.id)+'">Acknowledge</button></div>');
- if(noOk.length)box.push('<div class="alert nook"><span class="grow">No "I\'m OK" for over 2 hours: '+noOk.map(r=>esc(r.plate)+' ('+esc(r.crew)+', <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>)').join(' · ')+'</span></div>');
+ if(noOk.length)box.push('<div class="alert nook"><span class="grow">No contact for over 2 hours: '+noOk.map(r=>esc(r.plate)+' ('+esc(r.crew)+', <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>)').join(' · ')+'</span></div>');
  $('alerts').innerHTML=box.join('');
  const sb=$('soundBtn');if(sb)sb.onclick=enableSound;
 }
@@ -295,7 +296,7 @@ $('alertH').onchange=()=>{ls.set('jm_alertH',$('alertH').value);render();alertCh
 $('from').onchange=load;$('to').onchange=load;
 
 $('csv').onclick=()=>{
- const H=['Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Last I am OK','Need help at','Help acknowledged','Check out','Duration (min)','Closed by','Check-in lat','Check-in lng','Help lat','Help lng','Check-out lat','Check-out lng'];
+ const H=['Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Last Contact','Need help at','Help acknowledged','Check out','Duration (min)','Closed by','Check-in lat','Check-in lng','Help lat','Help lng','Check-out lat','Check-out lng'];
  // Cells starting with = + - @ get a leading ' so Excel never runs them as formulas
  const c=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
  const t=v=>v?new Date(v).toLocaleString('sv-SE').slice(0,16):'';
@@ -326,6 +327,16 @@ $('forgot').onclick=async()=>{
 };
 
 function start(){$('login').hidden=true;$('app').hidden=false;$('stats').hidden=false;load();clearInterval(timer);timer=setInterval(load,REFRESH)}
+
+// Load a newer version of this page when one is published
+async function checkUpdate(){
+ try{
+  const r=await fetch(location.pathname+'?build='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+  const m=(await r.text()).match(/const BUILD='([^']+)'/);
+  if(m&&m[1]!==BUILD&&sessionStorage.getItem('jm_upd_admin')!==m[1]){sessionStorage.setItem('jm_upd_admin',m[1]);location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}
+ }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,600000);checkUpdate();
 
 if(!C.url||/YOUR-PROJECT/.test(C.url)){document.body.insertAdjacentHTML('beforeend','<p class="err" style="padding:16px">Setup not finished: add the Supabase URL and key in config.js.</p>')}
 else if(setTok){$('setpw').hidden=false}
