@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#0033a0">
 <meta name="robots" content="noindex">
 <title>Journey Management</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Journey">
 <style>
 :root{--blue:#00a3e0;--dblue:#0033a0;--green:#84bd00;--dgreen:#00843d;--red:#c62828;--amber:#b45309;
  --bg:#f3f5f8;--panel:#fff;--ink:#0b1b33;--mute:#5a6678;--line:#d5dbe4;--field:#f8fafc}
@@ -64,6 +68,15 @@ details summary{cursor:pointer;font-weight:700;color:var(--dblue);padding:6px 0;
 dialog{border:0;border-radius:16px;background:var(--panel);color:var(--ink);width:min(420px,calc(100vw - 24px));padding:20px}
 dialog::backdrop{background:#0b1b33b3}
 .dlgT{font-size:19px;font-weight:700;margin:0 0 6px}
+#dueOverlay{position:fixed;inset:0;z-index:50;background:var(--red);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;animation:flashbg 1.4s step-end infinite}
+#dueOverlay h2{margin:0;font-size:clamp(28px,8vw,40px);line-height:1.1}
+#dueOverlay p{margin:0;font-size:18px;max-width:420px}
+#dueOverlay .okb{max-width:420px;background:#fff;color:var(--dgreen);border-color:#fff;animation:none;min-height:76px;font-size:23px}
+#dueOverlay .help{max-width:420px;background:#fff;color:var(--red);border-color:#fff}
+#dueOverlay .btn{max-width:420px;background:transparent;color:#fff;border:2px solid #fff}
+@keyframes flashbg{50%{background:#8e1c1c}}
+.remind{border-radius:12px;padding:12px 14px;background:#e6f6fc;border:1px solid #a9def3;color:var(--dblue);font-size:15px;display:grid;gap:8px}
+.remind button{min-height:46px;font-size:16px}
 [hidden]{display:none!important}
 [dir=rtl] .ltr{direction:ltr;unicode-bidi:isolate}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -122,6 +135,7 @@ dialog::backdrop{background:#0b1b33b3}
   <p class="err" id="outErr" role="alert"></p>
   <button class="out" id="outBtn" type="button" data-t="checkout">Check Out</button>
   <button id="newBtn" type="button" hidden data-t="newtrip">Start a new trip</button>
+  <div class="remind" id="remindCard" hidden><span id="remindTxt"></span><button class="pri" id="remindBtn" type="button" hidden data-t="remind_btn">Turn on reminders</button></div>
   <details><summary data-t="details">Trip details</summary><dl id="tInfo"></dl></details>
  </div>
 </section>
@@ -132,6 +146,8 @@ dialog::backdrop{background:#0b1b33b3}
 
 <section class="card" id="loadView"><p data-t="loading">Loading…</p></section>
 </main>
+
+<div id="dueOverlay" hidden role="alertdialog" aria-labelledby="dueT"><h2 id="dueT" data-t="due_title">Update Contact now</h2><p id="dueTxt"></p><button class="okb" id="dueOkBtn" type="button"><span aria-hidden="true">✓</span><span data-t="ok">Update Contact</span></button><button class="help" id="dueHelpBtn" type="button"><span aria-hidden="true">!</span><span data-t="help">Need Help</span></button><a class="btn" href="tel:0138754075"><span aria-hidden="true">☎</span><span data-t="call">Call Control Center</span></a></div>
 
 <dialog id="dlg">
  <p class="dlgT" id="dlgT"></p>
@@ -146,7 +162,7 @@ const C=window.JM_CONFIG||{};
 const $=id=>document.getElementById(id);
 const OK_EVERY=2*3600000;   // crews press "Update Contact" every 2 hours
 const SCC='013-875-4075';
-const BUILD='2026-12-29a';   // change on every release: phones then load the new page by themselves
+const BUILD='2026-12-29c';   // change on every release: phones then load the new page by themselves
 const F=['crew','plate','door_no','driver','phone','thuraya','location','swo','supervisor','passengers'];
 
 // ---------- language ----------
@@ -164,6 +180,7 @@ const T={
   help_sent:'Help request sent at {t}. If you can, call the Control Center: {n}.',help_ack:'The Control Center received your help request at {t}.',
   out_title:'Check out now?',out_yes:'Yes, check out',
   q_waiting:'No signal: {n} saved on this phone. It will be sent automatically when the signal returns.',q_one:'1 action',q_many:'{n} actions',
+  due_title:'Update Contact now',due_txt:'No contact for {t}. Press the button so the Control Center knows you are safe.',remind_on:'Reminders are on: this phone will alert you when Update Contact is due.',remind_off:'Get an alert on this phone when Update Contact is due, even when the phone is locked.',remind_btn:'Turn on reminders',remind_denied:'Notifications are blocked for this page. Allow them in the phone settings to get reminders.',remind_ios:'For reminders on iPhone: tap Share → Add to Home Screen, then open Journey Management from the new icon and use it from there.',remind_none:'This browser cannot show reminders. Open the link in Safari (iPhone) or Chrome (Android).',remind_wait:'Reminders are not ready yet. Try again in a few minutes.',
   m_fill:'Please fill: ',m_phone:'Phone number looks too short.',m_exp:'Expected Check-out must be later than now (within 7 days).',
   m_dup:'This vehicle is already checked in. Check out first, or call the Control Center if that trip was opened on another phone.',
   m_noloc:'Location not available — sent without it.',m_net:'Could not reach the server ({e}). Check your signal.',retry:'Try again',
@@ -184,6 +201,7 @@ const T={
   help_sent:'أُرسل طلب المساعدة الساعة {t}. إن أمكن، اتصل بمركز التحكم: {n}.',help_ack:'استلم مركز التحكم طلب المساعدة الساعة {t}.',
   out_title:'تسجيل الخروج الآن؟',out_yes:'نعم، Check Out',
   q_waiting:'لا توجد تغطية: {n} محفوظة على الجوال وستُرسل تلقائياً عند عودة التغطية.',q_one:'عملية واحدة',q_many:'{n} عمليات',
+  due_title:'حدّث التواصل الآن',due_txt:'لا يوجد تواصل منذ {t}. اضغط الزر ليعرف مركز التحكم أنك بخير.',remind_on:'التنبيهات مفعّلة: سينبهك هذا الجوال عند حلول وقت تحديث التواصل.',remind_off:'فعّل التنبيه على هذا الجوال عند حلول وقت تحديث التواصل، حتى وهو مقفل.',remind_btn:'تفعيل التنبيهات',remind_denied:'الإشعارات محظورة لهذه الصفحة. اسمح بها من إعدادات الجوال لتصلك التنبيهات.',remind_ios:'لتصلك التنبيهات على الآيفون: اضغط مشاركة ← إضافة إلى الشاشة الرئيسية، ثم افتح Journey Management من الأيقونة الجديدة واستخدمه منها.',remind_none:'هذا المتصفح لا يدعم التنبيهات. افتح الرابط في Safari (آيفون) أو Chrome (أندرويد).',remind_wait:'التنبيهات غير جاهزة بعد. حاول بعد دقائق.',
   m_fill:'يرجى تعبئة: ',m_phone:'رقم الجوال قصير جداً.',m_exp:'وقت العودة المتوقع يجب أن يكون بعد الآن وخلال 7 أيام.',
   m_dup:'هذه المركبة مسجّلة في الميدان. سجّل Check Out أولاً، أو اتصل بمركز التحكم إذا فُتحت الرحلة من جوال آخر.',
   m_noloc:'الموقع غير متاح — أُرسل بدونه.',m_net:'تعذّر الوصول إلى الخادم ({e}). تحقق من التغطية.',retry:'إعادة المحاولة',
@@ -276,6 +294,58 @@ function applyResult(fn,r,it){
  if(fn==='check_out'){trip.check_out=r.check_out;store.del('jm_token')}
  showTrip();
 }
+// ---------- full-screen alert when Update Contact is due ----------
+let actx=null,alarmT=null,tickFn=null;
+document.addEventListener('pointerdown',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}},true);
+function beep(){try{if(!actx||actx.state!=='running')return;const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=880;g.gain.value=.2;o.connect(g);g.connect(actx.destination);o.start();o.frequency.setValueAtTime(660,actx.currentTime+.3);o.stop(actx.currentTime+.6)}catch(e){}}
+function dueAlert(left){
+ const on=left<=0&&!!trip&&!trip.check_out;
+ $('dueOverlay').hidden=!on;
+ if(on){$('dueTxt').textContent=t('due_txt',{t:dur(Date.now()-lastSign())});
+  if(!alarmT){const ring=()=>{beep();try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}};ring();alarmT=setInterval(ring,4000)}}
+ else if(alarmT){clearInterval(alarmT);alarmT=null}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tickFn)tickFn()});
+
+// ---------- push reminders: the server sends one every 10 minutes until Update Contact ----------
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const pushOK='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+const swReady=('serviceWorker'in navigator)?navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).catch(()=>null):Promise.resolve(null);
+const unb64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+async function pushState(){
+ if(!pushOK)return isIOS&&!standalone?'ios':'none';
+ if(Notification.permission==='denied')return 'denied';
+ if(Notification.permission!=='granted')return 'off';
+ const reg=await swReady;if(!reg)return 'none';
+ return (await reg.pushManager.getSubscription())?'on':'off';
+}
+async function savePush(force){
+ const tok=store.get('jm_token');if(!tok||!pushOK||Notification.permission!=='granted')return;
+ if(!force&&store.get('jm_push_for')===tok)return;
+ const reg=await swReady;if(!reg)return;
+ let sub=await reg.pushManager.getSubscription();
+ if(!sub){const key=await rpc('vapid_public',{});if(!key)throw new Error('NO_KEY');sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64u(key)})}
+ const j=sub.toJSON();await rpc('save_push',{p_token:tok,p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});
+ store.set('jm_push_for',tok);
+}
+async function renderRemind(){
+ if(!trip||trip.check_out){$('remindCard').hidden=true;return}
+ let s;try{s=await pushState()}catch(e){s='none'}
+ if(s==='on'){try{await savePush()}catch(e){}}
+ $('remindCard').hidden=false;$('remindBtn').hidden=s!=='off';
+ $('remindTxt').textContent=t({on:'remind_on',off:'remind_off',denied:'remind_denied',ios:'remind_ios',none:'remind_none'}[s]);
+}
+$('remindBtn').onclick=async()=>{
+ $('remindBtn').disabled=true;let msg=null;
+ try{const p=await Notification.requestPermission();if(p==='granted')await savePush(true)}
+ catch(e){msg=e.message==='NO_KEY'?t('remind_wait'):t('m_fail',{e:e.message})}
+ $('remindBtn').disabled=false;
+ if(msg)$('remindTxt').textContent=msg;else renderRemind();
+};
+$('dueOkBtn').onclick=()=>$('okBtn').click();
+$('dueHelpBtn').onclick=()=>$('helpBtn').click();
+
 function serverRefused(fn,x){
  if(fn==='check_in'){trip=null;store.del('jm_trip');store.del('jm_token');showForm();$('inErr').textContent=/OPEN_TRIP_EXISTS/.test(x.message)?t('m_dup'):t('m_fail',{e:x.message});return}
  if(trip)$('outErr').textContent=/TRIP_NOT_FOUND/.test(x.message)?t('m_notfound'):t('m_fail',{e:x.message});
@@ -296,7 +366,7 @@ function showForm(){
  if(C.paused){$('sub').hidden=true;show('pausedView');return}
  const p=store.get('jm_profile')||{};
  F.forEach(k=>$(k).value=p[k]||'');
- $('expected').value='';$('inErr').textContent='';$('locBox').hidden=true;
+ $('expected').value='';$('inErr').textContent='';$('locBox').hidden=true;dueAlert(1);
  show('inView');
 }
 
@@ -319,15 +389,17 @@ function showTrip(){
  const tick=()=>{
   if(!trip)return;
   $('tSince').textContent=dur((trip.check_out?new Date(trip.check_out):Date.now())-new Date(trip.check_in));
-  if(trip.check_out)return;
+  if(trip.check_out){dueAlert(1);return}
   const left=lastSign()+OK_EVERY-Date.now();
   $('okBtn').classList.toggle('due',left<=0);$('dueLine').classList.toggle('due',left<=0);
   $('dueLine').textContent=left>0?t('due_in',{t:dur(left)}):t('due_now',{t:dur(-left)});
+  dueAlert(left);
   if(left<=0&&notified!==lastSign()){notified=lastSign();try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
    try{if('Notification'in window&&Notification.permission==='granted')new Notification(t('notif_ok'),{body:trip.plate||''})}catch(e){}}
   const st=$('tStatus');if(left<=0&&!trip.pending&&!(trip.help_at&&!trip.help_ack_at)){st.textContent=t('st_due');st.className='status late'}
  };
- tick();clearInterval(timer);if(open)timer=setInterval(tick,20000);
+ tickFn=tick;tick();clearInterval(timer);if(open)timer=setInterval(tick,20000);
+ renderRemind();
  show('tripView');
 }
 
