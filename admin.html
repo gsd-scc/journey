@@ -128,7 +128,7 @@ const C=window.JM_CONFIG||{};
 const $=id=>document.getElementById(id);
 const BASE=(C.url||'').replace(/\/$/,'');
 const OK_EVERY=2*3600000, OK_GRACE=10*60000, REFRESH=15000;
-const BUILD='2026-12-29a';   // change on every release: open admin pages then load the new version by themselves
+const BUILD='2026-12-29b';   // change on every release: open admin pages then load the new version by themselves
 const ss={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const pad=n=>String(n).padStart(2,'0');
@@ -238,7 +238,7 @@ function drawMap(open,now){
   if(!num(lat)||!num(lng))continue;
   const col=s==='help'?'#c62828':(s==='nook'||s==='late')?'#b45309':'#00a3e0';
   const m=L.circleMarker([lat,lng],{radius:s==='help'?11:8,color:'#fff',weight:2,fillColor:col,fillOpacity:1}).addTo(layer);
-  m.bindPopup('<b>'+esc(r.plate)+'</b> · '+esc(r.crew)+'<br>'+esc(r.driver)+' · <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a><br>'+(useHelp?'SOS at '+clock(r.help_at):'Check In at '+clock(r.check_in))+'<br><a target="_blank" rel="noopener" href="'+gmap(lat,lng)+'">Open in Google Maps</a>');
+  m.bindPopup('<b>Crew '+esc(r.crew)+'</b> · '+esc(r.plate)+'<br>'+esc(r.driver)+' · <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a><br>'+(useHelp?'SOS at '+clock(r.help_at):'Check In at '+clock(r.check_in))+'<br><a target="_blank" rel="noopener" href="'+gmap(lat,lng)+'">Open in Google Maps</a>');
   pts.push([lat,lng]);
  }
  if(pts.length&&!fitted){map.fitBounds(pts,{padding:[30,30],maxZoom:12});fitted=true}
@@ -261,15 +261,15 @@ function alertCheck(){
  const now=Date.now(),open=rows.filter(r=>!r.check_out);
  const help=open.filter(r=>state(r,now)==='help'),noOk=open.filter(r=>state(r,now)==='nook');
  // notify once per event
- for(const r of help){const k='h'+r.id+r.help_at;if(!seen.has(k)){seen.add(k);notify('NEED HELP: '+r.plate+' · '+r.crew,r.driver+' · '+r.phone+' · '+clock(r.help_at))}}
- for(const r of noOk){const k='o'+r.id+lastSign(r);if(!seen.has(k)){seen.add(k);notify('No contact: '+r.plate+' · '+r.crew,'Last sign '+dur(now-lastSign(r))+' ago · '+r.phone)}}
+ for(const r of help){const k='h'+r.id+r.help_at;if(!seen.has(k)){seen.add(k);notify('NEED HELP: Crew '+r.crew+' · '+r.plate,r.driver+' · '+r.phone+' · '+clock(r.help_at))}}
+ for(const r of noOk){const k='o'+r.id+lastSign(r);if(!seen.has(k)){seen.add(k);notify('No contact: Crew '+r.crew+' · '+r.plate,'Last sign '+dur(now-lastSign(r))+' ago · '+r.phone)}}
  ss.set('jm_seen',[...seen].slice(-500));
  if(help.length&&soundOn)startAlarm();else stopAlarm();
  document.title=help.length?'⚠ NEED HELP ('+help.length+') · Journey Admin':noOk.length?'('+noOk.length+') No contact · Journey Admin':'Journey Management · Admin';
  const box=[];
  if(!soundOn)box.push('<div class="alert sound"><span class="grow">Turn on sound and pop-up alerts for help requests and missed contact updates on this computer.</span><button class="pri" id="soundBtn">Turn on alerts</button></div>');
- for(const r of help)box.push('<div class="alert help"><span class="grow">NEED HELP — '+esc(r.plate)+' · '+esc(r.crew)+' · '+esc(r.driver)+' · <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>'+(r.thuraya?' · Thuraya <a href="'+esc(telHref(r.thuraya))+'">'+esc(r.thuraya)+'</a>':'')+' · since '+clock(r.help_at)+(num(r.help_lat)?' · <a target="_blank" rel="noopener" href="'+gmap(r.help_lat,r.help_lng)+'">location</a>':' · no location')+'</span><button data-ack="'+esc(r.id)+'">Acknowledge</button></div>');
- if(noOk.length)box.push('<div class="alert nook"><span class="grow">No contact for over 2 hours: '+noOk.map(r=>esc(r.plate)+' ('+esc(r.crew)+', <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>)').join(' · ')+'</span></div>');
+ for(const r of help)box.push('<div class="alert help"><span class="grow">NEED HELP — Crew '+esc(r.crew)+' · '+esc(r.driver)+' · '+esc(r.plate)+' · <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>'+(r.thuraya?' · Thuraya <a href="'+esc(telHref(r.thuraya))+'">'+esc(r.thuraya)+'</a>':'')+' · since '+clock(r.help_at)+(num(r.help_lat)?' · <a target="_blank" rel="noopener" href="'+gmap(r.help_lat,r.help_lng)+'">location</a>':' · no location')+'</span><button data-ack="'+esc(r.id)+'">Acknowledge</button></div>');
+ if(noOk.length)box.push('<div class="alert nook"><span class="grow">No contact for over 2 hours: '+noOk.map(r=>'Crew '+esc(r.crew)+' ('+esc(r.driver)+', <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>)').join(' · ')+'</span></div>');
  $('alerts').innerHTML=box.join('');
  const sb=$('soundBtn');if(sb)sb.onclick=enableSound;
 }
