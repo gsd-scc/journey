@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0033a0">
+<meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex">
 <title>Journey Management · Admin</title>
 <link rel="stylesheet" href="vendor/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" referrerpolicy="no-referrer">
@@ -107,6 +107,29 @@ table.hist td.gap{color:var(--red);font-weight:700}
 table.hist tr.ev-help td{background:#fdecec}table.hist tr.ev-admin_contact td{background:#eef6ff}
 .src{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap}.src.crew{background:#e7f6ea;color:var(--dgreen)}.src.admin{background:#e6eefc;color:var(--dblue)}
 #printArea{display:none}
+/*brand*/
+/* ---------- Aramco brand look (Brand Guidelines 2021): light backgrounds, primary palette, one green-to-blue line ---------- */
+:root{--gray:#5F6369;--dgray:#323232;--ngray:#C0C0C0;--lgray:#DADADA;--yellow:#FFC846;--amber:#8a5a00;--ink:#323232;--mute:#5F6369;--line:#DADADA;--bg:#F4F5F6;--field:#fff}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Sakkal Majalla",sans-serif}
+h1,h3,.maphead b{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif}
+header{background:#fff;color:var(--dgray)}
+.unit{color:var(--blue)}
+h1{color:var(--dgray);font-weight:400}
+.stripe{height:4px;background:linear-gradient(90deg,var(--green) 10%,var(--blue) 90%)}
+.stat{background:#fff;border:1px solid var(--lgray)}.stat span{color:var(--gray)}.stat b{font-weight:600;color:var(--dgray)}
+#stHelp b{color:var(--red)}#stNoOk b,#stLate b{color:var(--amber)}#stIn b{color:var(--blue)}#stToday b{color:var(--dgreen)}
+.stat.red{background:var(--red);border-color:var(--red)}.stat.red b,.stat.red span{color:#fff}
+.stat.amber{background:var(--yellow);border-color:var(--yellow)}.stat.amber b,.stat.amber span,#stNoOk.amber b,#stLate.amber b{color:#3d2c00}#stHelp.red b{color:#fff}
+th{color:var(--blue);font-weight:700;font-size:13px;border-bottom:1px solid var(--dgray)}
+.pill.in{background:#E5F6FC;color:#006c96}.pill.late,.pill.nook{background:var(--yellow);color:#3d2c00;border:0}
+tr.late td,tr.nook td{background:#FFF8E1}
+.alert.nook{background:#FFF4D6;color:#5a4100;border:1px solid var(--yellow)}
+.alert.sound{background:#E5F6FC;color:#00557a;border:1px solid #a9def3}
+a{color:var(--dblue)}
+#ackDlg{border:0;border-radius:14px;padding:20px;width:min(480px,94vw);box-shadow:0 10px 40px rgba(0,0,0,.3)}#ackDlg::backdrop{background:rgba(0,0,0,.45)}
+#ackDlg h3{margin:0 0 4px;font-size:18px;color:var(--red)}#ackDlg label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+#ackDlg textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:90px;resize:vertical;background:var(--field);color:var(--ink)}
+#ackDlg .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}#ackDlg .err{color:var(--red);font-size:14px;min-height:18px;margin:8px 0 0}
 @media print{body{background:#fff}body>*:not(#printArea){display:none!important}#printArea{display:block;color:#000}#printArea a{color:#000;text-decoration:none}#printArea .muted{color:#444}table.hist th,table.hist td{border-bottom:1px solid #999}}
 .locs a{display:inline-block;margin-inline-end:8px;font-weight:600;color:var(--dblue)}
 .muted{color:var(--mute);font-size:13px}
@@ -128,8 +151,8 @@ table.hist tr.ev-help td{background:#fdecec}table.hist tr.ev-admin_contact td{ba
   <div class="stat" id="stHelp"><b id="sHelp">–</b><span>SOS</span></div>
   <div class="stat" id="stNoOk"><b id="sNoOk">–</b><span>No contact for 2 h</span></div>
   <div class="stat" id="stLate"><b id="sLate">–</b><span>Overdue return</span></div>
-  <div class="stat"><b id="sIn">–</b><span>In field now</span></div>
-  <div class="stat"><b id="sToday">–</b><span>Trips today</span></div>
+  <div class="stat" id="stIn"><b id="sIn">–</b><span>In field now</span></div>
+  <div class="stat" id="stToday"><b id="sToday">–</b><span>Trips today</span></div>
  </div>
 </div></header>
 <div class="stripe"></div>
@@ -168,7 +191,7 @@ table.hist tr.ev-help td{background:#fdecec}table.hist tr.ev-admin_contact td{ba
  </section>
  <section class="card" id="mapCard">
   <div class="maphead"><b>Last known location · vehicles in the field</b>
-   <div class="legend"><span><i class="dot" style="background:#c62828"></i>SOS</span><span><i class="dot" style="background:#b45309"></i>No contact / overdue</span><span><i class="dot" style="background:#00a3e0"></i>In field</span></div></div>
+   <div class="legend"><span><i class="dot" style="background:#c62828"></i>SOS</span><span><i class="dot" style="background:#FFC846;box-shadow:0 0 0 1px #8a5a00"></i>No contact / overdue</span><span><i class="dot" style="background:#00a3e0"></i>In field</span></div></div>
   <div id="map"></div>
   <p class="muted" id="mapNote" style="margin:8px 0 0">Location is recorded only at Check In, SOS and Check Out.</p>
  </section>
@@ -194,6 +217,17 @@ table.hist tr.ev-help td{background:#fdecec}table.hist tr.ev-admin_contact td{ba
  <div class="btns"><button type="button" id="histPrint">Print / Save PDF</button><button type="button" class="pri" id="histClose">Close</button></div>
 </dialog>
 <div id="printArea"></div>
+<dialog id="ackDlg" aria-labelledby="ackT">
+ <form method="dialog" id="ackForm">
+  <h3 id="ackT">Acknowledge SOS</h3>
+  <div class="muted" id="ackWho"></div>
+  <label for="ackNote">Why did the crew ask for help, and what was done? <span style="color:var(--red)">*</span></label>
+  <textarea id="ackNote" maxlength="500" placeholder="e.g. Vehicle stuck in sand near the site. Recovery team sent. Crew safe."></textarea>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Required. Saved in the trip History.</p>
+  <p class="err" id="ackErr" role="alert"></p>
+  <div class="btns"><button type="button" id="ackCancel">Cancel</button><button type="submit" class="danger" id="ackSave">Acknowledge</button></div>
+ </form>
+</dialog>
 <dialog id="setDlg" aria-labelledby="setT">
  <form method="dialog" id="setForm">
   <h3 id="setT" style="margin:0 0 6px;font-size:18px">Map settings</h3>
@@ -215,7 +249,7 @@ const C=window.JM_CONFIG||{};
 const $=id=>document.getElementById(id);
 const BASE=(C.url||'').replace(/\/$/,'');
 const OK_EVERY=2*3600000, OK_GRACE=10*60000, REFRESH=15000;
-const BUILD='2026-12-30b';   // change on every release: open admin pages then load the new version by themselves
+const BUILD='2026-12-30c';   // change on every release: open admin pages then load the new version by themselves
 const ss={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const pad=n=>String(n).padStart(2,'0');
@@ -272,7 +306,7 @@ const PILL={help:'<span class="pill help">SOS</span>',nook:'<span class="pill no
 // ---------- load + render ----------
 async function load(){
  const f=new Date($('from').value+'T00:00:00'),t=new Date($('to').value+'T00:00:00');t.setDate(t.getDate()+1);
- const q='/rest/v1/trips?select=id,crew,driver,phone,thuraya,plate,door_no,passengers,location,swo,supervisor,expected_out,check_in,check_out,closed_by,in_lat,in_lng,in_acc,out_lat,out_lng,out_acc,last_ok_at,help_at,help_lat,help_lng,help_acc,help_ack_at,help_ack_by,chk_car,chk_charger,chk_survival,last_contact_via,last_contact_by,last_contact_note'
+ const q='/rest/v1/trips?select=id,crew,driver,phone,thuraya,plate,door_no,passengers,location,swo,supervisor,expected_out,check_in,check_out,closed_by,in_lat,in_lng,in_acc,out_lat,out_lng,out_acc,last_ok_at,help_at,help_lat,help_lng,help_acc,help_ack_at,help_ack_by,help_ack_note,chk_car,chk_charger,chk_survival,last_contact_via,last_contact_by,last_contact_note'
   +'&or=(check_out.is.null,and(check_in.gte.'+encodeURIComponent(f.toISOString())+',check_in.lt.'+encodeURIComponent(t.toISOString())+'))'
   +'&order=check_in.desc&limit=3000';
  try{rows=await api(q)||[];lastLoad=Date.now();$('upd').classList.remove('stale');$('upd').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · refreshes every 15 s';render();alertCheck()}
@@ -305,7 +339,7 @@ const ft=x=>tv&&x&&new Date(x).toDateString()===new Date(now).toDateString()?clo
  $('list').innerHTML='<div class="scroll"><table class="stack"><thead><tr>'+K.map(i=>'<th>'+H[i]+'</th>').join('')+'</tr></thead><tbody>'+list.map(r=>{
   const s=st(r),d=(r.check_out?new Date(r.check_out):now)-new Date(r.check_in);
   let pill=PILL[s];
-  if(r.help_at&&r.help_ack_at)pill+=' <span class="pill ack" title="Acknowledged by '+esc(r.help_ack_by)+'">SOS '+clock(r.help_at)+' ✓</span>';
+  if(r.help_at&&r.help_ack_at)pill+=' <span class="pill ack" title="Acknowledged by '+esc(r.help_ack_by)+(r.help_ack_note?' — '+esc(r.help_ack_note):'')+'">SOS '+clock(r.help_at)+' ✓</span>';
   const ok=(r.last_ok_at?clock(r.last_ok_at)+viaTxt(r):'<span class="muted">none yet</span>')+(r.check_out?'':' <span class="muted">('+dur(now-lastSign(r))+' ago)</span>');
   const act='<button data-hist="'+esc(r.id)+'">History</button> '+(r.check_out?'':(s==='help'?'<button class="danger" data-ack="'+esc(r.id)+'">Acknowledge</button> ':'')+'<button data-log="'+esc(r.id)+'">Log contact</button> <button data-id="'+esc(r.id)+'">Check out</button>');
   const c=[pill,esc(r.crew),esc(r.plate),esc(r.door_no),esc(r.driver),'<a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a>',r.thuraya?'<a href="'+esc(telHref(r.thuraya))+'">'+esc(r.thuraya)+'</a>':'',esc(r.location),esc(r.swo),esc(r.supervisor),esc(r.passengers),ft(r.check_in),ft(r.expected_out),chkCell(r),ok,r.check_out?fmt(r.check_out)+(r.closed_by==='admin'?' <span class="muted">(admin)</span>':''):'',dur(d),locLinks(r),act];
@@ -325,8 +359,8 @@ function drawMap(open,now){
   const s=state(r,now),useHelp=r.help_at&&num(r.help_lat)&&num(r.help_lng);
   const lat=useHelp?r.help_lat:r.in_lat,lng=useHelp?r.help_lng:r.in_lng;
   if(!num(lat)||!num(lng))continue;
-  const col=s==='help'?'#c62828':(s==='nook'||s==='late')?'#b45309':'#00a3e0';
-  const m=L.circleMarker([lat,lng],{radius:(s==='help'?11:8)*(tv?1.6:1),color:'#fff',weight:2,fillColor:col,fillOpacity:1,className:(s==='help'||s==='nook')?'blink':''}).addTo(layer);
+  const col=s==='help'?'#c62828':(s==='nook'||s==='late')?'#FFC846':'#00a3e0';
+  const m=L.circleMarker([lat,lng],{radius:(s==='help'?11:8)*(tv?1.6:1),color:col==='#FFC846'?'#8a5a00':'#fff',weight:2,fillColor:col,fillOpacity:1,className:(s==='help'||s==='nook')?'blink':''}).addTo(layer);
   m.bindPopup('<b>Crew '+esc(r.crew)+'</b> · '+esc(r.plate)+'<br>'+esc(r.driver)+' · <a href="'+esc(telHref(r.phone))+'">'+esc(r.phone)+'</a><br>'+(useHelp?'SOS at '+clock(r.help_at):'Check In at '+clock(r.check_in))+'<br><a target="_blank" rel="noopener" href="'+gmap(lat,lng)+'">Open in Google Maps</a>');
   pts.push([lat,lng]);
  }
@@ -476,10 +510,24 @@ function alertCheck(){
 }
 
 // ---------- actions ----------
-async function ack(id){
- await api('/rest/v1/trips?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({help_ack_at:new Date().toISOString(),help_ack_by:myEmail()})});
- load();
+// ---------- SOS acknowledge: a comment is required (why the crew asked for help / what was done) ----------
+let ackTrip=null;
+function openAck(id){
+ const r=rows.find(x=>x.id===id);if(!r)return;ackTrip=r;
+ $('ackWho').textContent='Crew '+r.crew+' · '+r.plate+' · '+r.driver+' · '+r.phone+(r.help_at?' · SOS at '+clock(r.help_at):'');
+ $('ackNote').value='';$('ackErr').textContent='';$('ackSave').disabled=false;$('ackDlg').showModal();setTimeout(()=>$('ackNote').focus(),50);
 }
+$('ackCancel').onclick=()=>$('ackDlg').close();
+$('ackForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!ackTrip)return;
+ const n=$('ackNote').value.trim();
+ if(n.length<5){$('ackErr').textContent='Write why the crew asked for help (at least 5 characters).';$('ackNote').focus();return}
+ $('ackSave').disabled=true;$('ackErr').textContent='';
+ try{
+  await api('/rest/v1/trips?id=eq.'+encodeURIComponent(ackTrip.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({help_ack_at:new Date().toISOString(),help_ack_by:myEmail(),help_ack_note:n})});
+  $('ackDlg').close();ackTrip=null;load();
+ }catch(x){$('ackErr').textContent=/ACK_NOTE_REQUIRED/.test(x.message)?'Write why the crew asked for help (at least 5 characters).':'Could not acknowledge: '+x.message;$('ackSave').disabled=false}
+});
 // ---------- Log contact: the coordinator reached the crew outside the app ----------
 function viaTxt(r){
  const via=r.last_contact_via||'App',by=r.last_contact_by?String(r.last_contact_by).split('@')[0]:'';
@@ -523,7 +571,7 @@ function evList(r,evs){
  const legacy=!L.length;
  if(!has('check_in'))L.push({kind:'check_in',at:r.check_in,src:'Crew',via:'',by:'',note:'',lat:r.in_lat,lng:r.in_lng});
  if(r.help_at&&!has('help'))L.push({kind:'help',at:r.help_at,src:'Crew',via:'',by:'',note:'',lat:r.help_lat,lng:r.help_lng});
- if(r.help_ack_at&&!has('help_ack'))L.push({kind:'help_ack',at:r.help_ack_at,src:'Admin',via:'',by:r.help_ack_by||'',note:''});
+ if(r.help_ack_at&&!has('help_ack'))L.push({kind:'help_ack',at:r.help_ack_at,src:'Admin',via:'',by:r.help_ack_by||'',note:r.help_ack_note||''});
  if(r.last_ok_at&&!has('ok')&&!has('admin_contact'))L.push({kind:'last',at:r.last_ok_at,src:r.last_contact_by?'Admin':'Crew',via:r.last_contact_via||'App',by:r.last_contact_by||'',note:r.last_contact_note||''});
  if(r.check_out&&!has('check_out'))L.push({kind:'check_out',at:r.check_out,src:r.closed_by==='admin'?'Admin':'Crew',via:'',by:'',note:'',lat:r.out_lat,lng:r.out_lng});
  L.sort((a,b)=>new Date(a.at)-new Date(b.at));
@@ -581,7 +629,7 @@ document.addEventListener('click',async e=>{
  const lg=e.target.closest('button[data-log]');
  if(lg){openLog(lg.dataset.log);return}
  const a=e.target.closest('button[data-ack]');
- if(a){a.disabled=true;try{await ack(a.dataset.ack)}catch(x){alert('Could not acknowledge: '+x.message);a.disabled=false}return}
+ if(a){openAck(a.dataset.ack);return}
  const b=e.target.closest('#list button[data-id]');if(!b)return;
  const r=rows.find(x=>x.id===b.dataset.id);if(!r)return;
  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirm?';b.classList.add('pri');setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Check out';b.classList.remove('pri')}},4000);return}
@@ -642,13 +690,13 @@ function chkCell(r){
  return items.map(([k,l])=>r[k]?'<span class="chkok">✓ '+l+'</span>':'<span class="chkno">✗ '+l+'</span>').join(' ');
 }
 $('csv').onclick=()=>{
- const H=['Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Car condition','Mobile charger','Survival equipment','Last Contact','Contact method','Contact logged by','Contact note','SOS at','SOS acknowledged','Check out','Duration (min)','Closed by','Check-in lat','Check-in lng','SOS lat','SOS lng','Check-out lat','Check-out lng'];
+ const H=['Crew','Plate','Door No.','Assigned','Phone','Thuraya','Location','SWO','Supervisor','Passengers','Check in','Expected out','Car condition','Mobile charger','Survival equipment','Last Contact','Contact method','Contact logged by','Contact note','SOS at','SOS acknowledged','SOS comment','Check out','Duration (min)','Closed by','Check-in lat','Check-in lng','SOS lat','SOS lng','Check-out lat','Check-out lng'];
  // Cells starting with = + - @ get a leading ' so Excel never runs them as formulas
  const c=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
  const t=v=>v?new Date(v).toLocaleString('sv-SE').slice(0,16):'';
  const g=v=>num(v)?+v.toFixed(6):'';
  const yn=v=>v==null?'':v?'Yes':'No';
- const body=rows.slice().sort((a,b)=>new Date(a.check_in)-new Date(b.check_in)).map(r=>[r.crew,r.plate,r.door_no,r.driver,r.phone,r.thuraya,r.location,r.swo,r.supervisor,r.passengers,t(r.check_in),t(r.expected_out),yn(r.chk_car),yn(r.chk_charger),yn(r.chk_survival),t(r.last_ok_at),r.last_ok_at?(r.last_contact_via||'App'):'',r.last_contact_by||'',r.last_contact_note||'',t(r.help_at),r.help_ack_at?t(r.help_ack_at)+' '+(r.help_ack_by||''):'',t(r.check_out),r.check_out?Math.round((new Date(r.check_out)-new Date(r.check_in))/60000):'',r.closed_by,g(r.in_lat),g(r.in_lng),g(r.help_lat),g(r.help_lng),g(r.out_lat),g(r.out_lng)]);
+ const body=rows.slice().sort((a,b)=>new Date(a.check_in)-new Date(b.check_in)).map(r=>[r.crew,r.plate,r.door_no,r.driver,r.phone,r.thuraya,r.location,r.swo,r.supervisor,r.passengers,t(r.check_in),t(r.expected_out),yn(r.chk_car),yn(r.chk_charger),yn(r.chk_survival),t(r.last_ok_at),r.last_ok_at?(r.last_contact_via||'App'):'',r.last_contact_by||'',r.last_contact_note||'',t(r.help_at),r.help_ack_at?t(r.help_ack_at)+' '+(r.help_ack_by||''):'',r.help_ack_note||'',t(r.check_out),r.check_out?Math.round((new Date(r.check_out)-new Date(r.check_in))/60000):'',r.closed_by,g(r.in_lat),g(r.in_lng),g(r.help_lat),g(r.help_lng),g(r.out_lat),g(r.out_lng)]);
  saveBlob(xlsxBlob('Trips',H,body),'trips_'+$('from').value+'_'+$('to').value+'.xlsx');
 };
 
@@ -701,7 +749,7 @@ async function checkUpdate(){
  try{
   const r=await fetch(location.pathname+'?build='+Date.now(),{cache:'no-store'});if(!r.ok)return;
   const m=(await r.text()).match(/const BUILD='([^']+)'/);
-  if(m&&m[1]!==BUILD&&!$('logDlg').open&&!$('histDlg').open&&!$('setDlg').open&&sessionStorage.getItem('jm_upd_admin')!==m[1]){sessionStorage.setItem('jm_upd_admin',m[1]);location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}
+  if(m&&m[1]!==BUILD&&!$('logDlg').open&&!$('histDlg').open&&!$('setDlg').open&&!$('ackDlg').open&&sessionStorage.getItem('jm_upd_admin')!==m[1]){sessionStorage.setItem('jm_upd_admin',m[1]);location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}
  }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,600000);checkUpdate();
