@@ -94,7 +94,9 @@ body.tv .blink{animation:blink 1s step-end infinite}
 .basectl{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 6px;display:flex;gap:6px;align-items:center;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .basectl label{font-weight:700;color:var(--mute)}.basectl select{min-height:30px;font-size:13px;padding:0 6px;width:auto}
 body.tv .basectl{font-size:15px}body.tv .basectl select{font-size:15px;min-height:34px}
-#map.nobase{background:#eef1f5}
+#map.nobase{background:#cfe3f3}
+.ksa-city{white-space:nowrap;pointer-events:none}.ksa-city i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#333}.ksa-city span{position:absolute;left:6px;top:-9px;font-size:12px;font-weight:600;color:#1f2a37;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+body.tv .ksa-city span{font-size:15px;top:-11px}
 #mapMsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:500;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;max-width:80%;text-align:center;font-size:14px;color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.2);pointer-events:none}
 #setDlg{border:0;border-radius:14px;padding:20px;width:min(560px,94vw);box-shadow:0 10px 40px rgba(0,0,0,.3)}#setDlg::backdrop{background:rgba(0,0,0,.45)}
 #setDlg input{width:100%;box-sizing:border-box}#setDlg .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}#setMsg{min-height:20px;font-size:14px;margin:10px 0 0}
@@ -213,7 +215,7 @@ const C=window.JM_CONFIG||{};
 const $=id=>document.getElementById(id);
 const BASE=(C.url||'').replace(/\/$/,'');
 const OK_EVERY=2*3600000, OK_GRACE=10*60000, REFRESH=15000;
-const BUILD='2026-12-30a';   // change on every release: open admin pages then load the new version by themselves
+const BUILD='2026-12-30b';   // change on every release: open admin pages then load the new version by themselves
 const ss={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const pad=n=>String(n).padStart(2,'0');
@@ -334,7 +336,7 @@ function drawMap(open,now){
  setTimeout(()=>map.invalidateSize(),50);
 }
 // ---------- Map background: OpenStreetMap / Aramco internal map / none ----------
-const BASES=[['osm','OpenStreetMap'],['internal','Aramco internal'],['none','No background']];
+const BASES=[['osm','OpenStreetMap'],['internal','Aramco internal'],['none','Saudi Arabia (offline)']];
 let baseKey=ls.get('jm_base')||'osm',baseLayer=null,internalUrl=null,mapSetLoaded=false,baseOk=0,baseBad=0;
 // Read the internal map address: ArcGIS MapServer / ImageServer, a WMS address (with layers=...), or an {z}/{x}/{y} template
 function parseInternal(u){
@@ -377,6 +379,10 @@ function setBase(k,save){
   baseLayer.on('tileload',()=>{baseOk++;mapMsg('')});
   baseLayer.on('tileerror',()=>{baseBad++;if(!baseOk&&baseBad>=3)mapMsg('The internal map cannot be reached. Are you on the company network or VPN? The vehicle points still show.')});
  }
+ if(k==='none'){
+  ksaBase().then(g=>{if(baseKey!=='none'||!map)return;baseLayer=g;g.addTo(map)}).catch(()=>mapMsg('The offline Saudi map could not load. The vehicle points still show.'));
+  return;
+ }
  if(baseLayer)baseLayer.addTo(map);
 }
 async function loadMapSettings(){
@@ -394,6 +400,27 @@ function addBaseControl(){
   return d}});
  new Ctl().addTo(map);
 }
+// Offline Saudi Arabia background (Natural Earth, public domain), served from this site: no outside requests
+let ksaData=null,ksaLayer=null;
+async function ksaBase(){
+ if(!ksaData){const r=await fetch('vendor/ksa.json',{cache:'force-cache'});if(!r.ok)throw new Error('HTTP '+r.status);ksaData=await r.json()}
+ if(ksaLayer)return ksaLayer;
+ if(!map.getPane('ksa')){const p=map.createPane('ksa');p.style.zIndex=250;p.style.pointerEvents='none';const q=map.createPane('ksaLbl');q.style.zIndex=450;q.style.pointerEvents='none'}
+ const g=L.layerGroup(),o={pane:'ksa',interactive:false};
+ for(const c of ksaData.countries)if(c.a!=='SAU')L.geoJSON(c.g,{...o,style:{color:'#a7b0ba',weight:1,fillColor:'#e6e8eb',fillOpacity:1}}).addTo(g);
+ for(const r of ksaData.regions)L.geoJSON(r.g,{...o,style:{color:'#8a99ad',weight:.8,dashArray:'4 3',fillColor:r.east?'#e3eeff':'#ffffff',fillOpacity:1}}).addTo(g);
+ for(const c of ksaData.countries)if(c.a==='SAU')L.geoJSON(c.g,{...o,style:{color:'#0033a0',weight:2,fill:false}}).addTo(g);
+ const lbl=[];
+ for(const p of ksaData.places){
+  const east=p.lng>=48.5&&p.lat>=23;
+  const m=L.marker([p.lat,p.lng],{pane:'ksaLbl',interactive:false,keyboard:false,icon:L.divIcon({className:'ksa-city',iconSize:null,html:'<i></i><span>'+esc(p.n)+'</span>'})});
+  m._min=p.pop>=1000000?0:(p.pop>=200000||east)?6:7;lbl.push(m);
+ }
+ const showLbl=()=>{const z=map.getZoom();for(const m of lbl){const on=z>=m._min;if(on&&!g.hasLayer(m))g.addLayer(m);if(!on&&g.hasLayer(m))g.removeLayer(m)}};
+ map.on('zoomend',showLbl);g.on('add',showLbl);
+ ksaLayer=g;return g;
+}
+
 // Map settings dialog (admin only)
 function openSet(){$('setUrl').value=internalUrl||'';$('setMsg').textContent='';$('setDlg').showModal()}
 $('setBtn').onclick=openSet;
