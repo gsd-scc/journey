@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0033a0">
+<meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex">
 <title>Journey Management</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -86,6 +86,28 @@ dialog::backdrop{background:#0b1b33b3}
 .remind button{min-height:46px;font-size:16px}
 [hidden]{display:none!important}
 [dir=rtl] .ltr{direction:ltr;unicode-bidi:isolate}
+/* ---------- Aramco brand look (Brand Guidelines 2021): light backgrounds, primary palette, one green-to-blue line ---------- */
+:root{--gray:#5F6369;--dgray:#323232;--lgray:#DADADA;--yellow:#FFC846;--amber:#8a5a00;--ink:#323232;--mute:#5F6369;--line:#DADADA;--bg:#F4F5F6;--field:#fff}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans Arabic","Geeza Pro",Tahoma,sans-serif}
+[lang=ar] body{font-family:"Segoe UI","Sakkal Majalla",system-ui,-apple-system,"Noto Sans Arabic","Geeza Pro",Tahoma,sans-serif}
+h1,.dlgT{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif}
+[lang=ar] h1,[lang=ar] .dlgT{font-family:"Sakkal Majalla","Segoe UI",system-ui,sans-serif}
+header{background:#fff;color:var(--dgray)}
+.unit{color:var(--blue)}
+h1{color:var(--dgray);font-weight:400}
+#sub{color:var(--gray)}
+.lang{color:var(--blue);border-color:var(--blue);background:#fff}
+.stripe{height:4px;background:linear-gradient(90deg,var(--green) 10%,var(--blue) 90%)}
+[dir=rtl] .stripe{background:linear-gradient(90deg,var(--green) 10%,var(--blue) 90%)}
+.out{background:var(--dblue);border-color:var(--dblue)}
+.call{color:var(--blue)}
+.okb.due{background:var(--yellow);border-color:var(--yellow);color:#3d2c00}
+.status.late{background:var(--yellow);color:#3d2c00}
+.due-line.due{color:var(--amber)}
+.banner.queue{background:#FFF4D6;color:#5a4100;border-color:var(--yellow)}
+details summary{color:var(--blue)}
+.chips button{color:var(--blue)}
+
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -174,7 +196,7 @@ const C=window.JM_CONFIG||{};
 const $=id=>document.getElementById(id);
 const OK_EVERY=2*3600000;   // crews press "Update Contact" every 2 hours
 const SCC='013-875-4075';
-const BUILD='2026-12-29e';   // change on every release: phones then load the new page by themselves
+const BUILD='2026-12-30c';   // change on every release: phones then load the new page by themselves
 const F=['crew','plate','door_no','driver','phone','thuraya','location','swo','supervisor','passengers'];
 
 // ---------- language ----------
